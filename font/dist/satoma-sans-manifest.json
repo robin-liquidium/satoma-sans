@@ -418,7 +418,7 @@
       "italic": false,
       "fileStem": "satoma-sans-100",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 200,
@@ -427,7 +427,7 @@
       "italic": false,
       "fileStem": "satoma-sans-200",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 300,
@@ -436,7 +436,7 @@
       "italic": false,
       "fileStem": "satoma-sans-300",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 400,
@@ -445,7 +445,7 @@
       "italic": false,
       "fileStem": "satoma-sans-400",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 500,
@@ -454,7 +454,7 @@
       "italic": false,
       "fileStem": "satoma-sans-500",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 600,
@@ -463,7 +463,7 @@
       "italic": false,
       "fileStem": "satoma-sans-600",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 700,
@@ -472,7 +472,7 @@
       "italic": false,
       "fileStem": "satoma-sans-700",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 800,
@@ -481,7 +481,7 @@
       "italic": false,
       "fileStem": "satoma-sans-800",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 900,
@@ -490,7 +490,7 @@
       "italic": false,
       "fileStem": "satoma-sans-900",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     }
   ],
   "styles": [
@@ -501,7 +501,7 @@
       "italic": false,
       "fileStem": "satoma-sans-100",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 200,
@@ -510,7 +510,7 @@
       "italic": false,
       "fileStem": "satoma-sans-200",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 300,
@@ -519,7 +519,7 @@
       "italic": false,
       "fileStem": "satoma-sans-300",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 400,
@@ -528,7 +528,7 @@
       "italic": false,
       "fileStem": "satoma-sans-400",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 500,
@@ -537,7 +537,7 @@
       "italic": false,
       "fileStem": "satoma-sans-500",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 600,
@@ -546,7 +546,7 @@
       "italic": false,
       "fileStem": "satoma-sans-600",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 700,
@@ -555,7 +555,7 @@
       "italic": false,
       "fileStem": "satoma-sans-700",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 800,
@@ -564,7 +564,7 @@
       "italic": false,
       "fileStem": "satoma-sans-800",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 900,
@@ -573,7 +573,7 @@
       "italic": false,
       "fileStem": "satoma-sans-900",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 100,
@@ -582,7 +582,7 @@
       "italic": true,
       "fileStem": "satoma-sans-100-italic",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 200,
@@ -591,7 +591,7 @@
       "italic": true,
       "fileStem": "satoma-sans-200-italic",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 300,
@@ -600,7 +600,7 @@
       "italic": true,
       "fileStem": "satoma-sans-300-italic",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 400,
@@ -609,7 +609,7 @@
       "italic": true,
       "fileStem": "satoma-sans-400-italic",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 500,
@@ -618,7 +618,7 @@
       "italic": true,
       "fileStem": "satoma-sans-500-italic",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 600,
@@ -627,7 +627,7 @@
       "italic": true,
       "fileStem": "satoma-sans-600-italic",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 700,
@@ -636,7 +636,7 @@
       "italic": true,
       "fileStem": "satoma-sans-700-italic",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 800,
@@ -645,7 +645,7 @@
       "italic": true,
       "fileStem": "satoma-sans-800-italic",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     },
     {
       "weight": 900,
@@ -654,7 +654,7 @@
       "italic": true,
       "fileStem": "satoma-sans-900-italic",
       "characters": 401,
-      "glyphs": 421
+      "glyphs": 424
     }
   ],
   "webSubsets": {

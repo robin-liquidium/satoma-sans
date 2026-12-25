@@ -20,6 +20,7 @@ from pathlib import Path
 import pathops
 from fontTools import subset
 from fontTools.pens.cu2quPen import Cu2QuPen
+from fontTools.pens.recordingPen import DecomposingRecordingPen, replayRecording
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.woff2 import WOFF2FlavorData
@@ -372,6 +373,14 @@ def same_contour(a, b):
     return dx if all(abs(q[0]-p[0]-dx) < 1.5 and abs(q[1]-p[1]) < 1.5 for p, q in zip(a, b)) else None
 
 
+def single_substitutions(font, tag):
+    """The editable glyph mapping behind a one-to-one feature."""
+    table = font["GSUB"].table
+    lookups = {i for record in table.FeatureList.FeatureRecord if record.FeatureTag == tag for i in record.Feature.LookupListIndex}
+    assert len(lookups) == 1, (tag, lookups)
+    return table.LookupList.Lookup[lookups.pop()].SubTable[0].mapping
+
+
 def redraw(font, weight):
     """Install Satoma's own figures, symbols, and letters over Albert's.
 
@@ -398,10 +407,17 @@ def redraw(font, weight):
 
     changed = set(); order = list(font.getGlyphOrder())
     # The previous slash punctuation and ampersand stay available as ss01/ss03.
-    for char, alternate in {",": "comma.ss01", "‘": "quoteleft.ss01", "’": "quoteright.ss01", "“": "quotedblleft.ss01",
-                            "”": "quotedblright.ss01", "&": "ampersand.ss03"}.items():
-        name = cmap[ord(char)]; assert not glyf[name].isComposite() and alternate in order, alternate
-        glyf[alternate] = copy.deepcopy(glyf[name]); font["hmtx"][alternate] = font["hmtx"][name]; changed.add(alternate)
+    glyph_set = font.getGlyphSet(); mapping = single_substitutions(font, "ss01")
+    for char, alternate in {",": "comma.ss01", ";": "semicolon.ss01", "‘": "quoteleft.ss01", "’": "quoteright.ss01",
+                            "“": "quotedblleft.ss01", "”": "quotedblright.ss01", "‚": "quotesinglbase.ss01",
+                            "„": "quotedblbase.ss01", "&": "ampersand.ss03"}.items():
+        name = cmap[ord(char)]
+        if alternate not in order:  # Albert has no alternate for these three
+            order.append(alternate); mapping[name] = alternate; font["GDEF"].table.GlyphClassDef.classDefs[alternate] = 1
+        # Decomposed, so the old semicolon keeps the old comma and period.
+        recording = DecomposingRecordingPen(glyph_set); glyph_set[name].draw(recording)
+        pen = TTGlyphPen(None); replayRecording(recording.value, pen); glyf[alternate] = pen.glyph()
+        glyf[alternate].recalcBounds(glyf); font["hmtx"][alternate] = (font["hmtx"][name][0], glyf[alternate].xMin); changed.add(alternate)
     shapes = drawing.figures_and_symbols(style)
     b = pathops.Path(); font.getGlyphSet()[cmap[ord("B")]].draw(b.getPen(glyphSet=None))
     b.simplify(fix_winding=True, clockwise=False); shapes["₿"] = drawing.bitcoin(style, b)
@@ -512,8 +528,10 @@ def bake_tracking(font):
         if glyph.numberOfContours > 0:
             for i, (x, y) in enumerate(glyph.coordinates): glyph.coordinates[i] = (x + delta//2, y)
             glyph.recalcBounds(glyf); lsb = glyph.xMin
-        elif glyph.isComposite(): glyph.recalcBounds(glyf); lsb = glyph.xMin
         font["hmtx"][name] = (advance, lsb)
+    for name, (advance, _) in list(font["hmtx"].metrics.items()):
+        if glyf[name].isComposite():  # only now has every component moved
+            glyf[name].recalcBounds(glyf); font["hmtx"][name] = (advance, glyf[name].xMin)
 
 
 def shear_font(font, slope):

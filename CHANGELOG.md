@@ -17,7 +17,7 @@ Text reflows slightly: figures and punctuation are narrower than in 0.303.
   x, and y sit closer. The built-in tracking is now taken equally from both
   sides, so centred labels are truly centred.
 - Added ₿ and ← ↑ → ↓ ↗, also in the split stylesheet's Latin core.
-- `ss01` now restores the previous slash comma and quotes; `ss03` restores the
+- `ss01` now restores the previous slash comma, semicolon, and quotes; `ss03` restores the
   previous ampersand. Both sets' earlier alternates are gone.
 - The audit runs the browser font sanitizer on every file and checks figure
   heights and tabular width. It checks styles in parallel.

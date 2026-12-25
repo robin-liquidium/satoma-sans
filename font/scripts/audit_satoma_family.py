@@ -121,6 +121,7 @@ def audit_style(style, calibrate=False):
         glyph = font["glyf"][name]
         if glyph.numberOfContours:
             assert glyph.yMax <= os2.usWinAscent and glyph.yMin >= -os2.usWinDescent, (key, name, "clipping")
+            assert font["hmtx"][name][1] == glyph.xMin, (key, name, "stale side bearing")
     shaping = hb.Font(hb.Face(path.read_bytes()))
     def shape(text, features):
         b = hb.Buffer(); b.add_str(text); b.guess_segment_properties(); hb.shape(shaping, b, features)
@@ -135,6 +136,9 @@ def audit_style(style, calibrate=False):
     for char in "0123456789":
         glyph = font["glyf"][cmap[ord(char)]]
         assert abs(glyph.yMin) <= 12 and abs(glyph.yMax - os2.sCapHeight) <= 12, (key, char, "figure height")
+    for char in ",;‘’“”‚„":
+        plain, slash = (shape(char, {"ss01": on}).glyph_infos[0].codepoint for on in (False, True))
+        assert plain != slash, (key, char, "ss01 keeps the round form")
     for char in "₿←↑→↓↗": assert ord(char) in cmap, (key, char, "missing")
     characters = "".join(chr(cp) for cp in sorted(cmap)
         if unicodedata.category(chr(cp))[0] in "LNPS" and not unicodedata.combining(chr(cp)))

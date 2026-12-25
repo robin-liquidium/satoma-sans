@@ -83,7 +83,7 @@ For the fastest first render:
 - Latin and extended Latin: 401 encoded characters, including ₿ and ← ↑ → ↓ ↗. Precomposed accents are
   included; arbitrary combining marks and Cyrillic are not.
 - Standard ligatures, fractions, superscripts, ordinals, and five stylistic sets.
-  `font-feature-settings: "ss01"` restores the slash comma and quotes from before
+  `font-feature-settings: "ss01"` restores the slash comma, semicolon, and quotes from before
   0.400; `"ss03"` restores the earlier ampersand.
 - Proportional numbers by default; optional tabular numbers (`tnum`) for aligned
   numeric columns. Enable with `font-variant-numeric: tabular-nums`. Use them for tables and
