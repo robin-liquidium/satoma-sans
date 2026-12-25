@@ -4,10 +4,13 @@ import argparse
 import io
 import json
 import math
+import os
 import unicodedata
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
+import ots
 import uharfbuzz as hb
 from PIL import Image, ImageDraw, ImageFont
 from fontTools.ttLib import TTFont
@@ -18,13 +21,15 @@ from outline_profile import profile
 
 def assert_web_matches(path):
     """Each browser file must shape and draw its characters exactly like the TTF."""
-    desktop = TTFont(path)
+    desktop = TTFont(path); identities = {}
     def shaper(font):
         data = io.BytesIO(); font.flavor = None; font.save(data)
         hb_font = hb.Font(hb.Face(data.getvalue())); glyphs = font.getGlyphSet(); order = font.getGlyphOrder(); outlines = {}
         def outline(gid):
             if gid not in outlines:
-                pen = DecomposingRecordingPen(glyphs); glyphs[order[gid]].draw(pen); outlines[gid] = tuple(pen.value)
+                pen = DecomposingRecordingPen(glyphs); glyphs[order[gid]].draw(pen)
+                # One number per distinct drawing, so equal numbers mean equal outlines.
+                outlines[gid] = identities.setdefault(tuple(pen.value), len(identities))
             return outlines[gid]
         def run(text, features):
             buffer = hb.Buffer(); buffer.add_str(text); buffer.guess_segment_properties(); hb.shape(hb_font, buffer, features)
@@ -69,91 +74,110 @@ def assert_web_matches(path):
             assert candidate(text, features) == reference(text, features), (path.stem + suffix, features)
 
 
+def audit_style(style, calibrate=False):
+    key = str(style["weight"]) + ("-italic" if style["italic"] else "")
+    path = OUT / (style["fileStem"] + ".ttf")
+    font = TTFont(path)
+    if not calibrate: assert_web_matches(path)
+    # Chrome and Firefox run this same check and silently drop fonts that fail.
+    for file in [path] if calibrate else [path, *(path.with_name(path.stem + suffix + ".woff2") for suffix in ("", "-latin", "-latin-ext"))]:
+        result = ots.sanitize(str(file), capture_output=True)
+        assert result.returncode == 0, (file.name, result.stderr.decode())
+    cmap = font.getBestCmap(); os2 = font["OS/2"]
+    assert font["name"].getDebugName(16) == "Satoma Sans"
+    name = font["name"].getDebugName(6)
+    postscript_name = name
+    assert os2.usWeightClass == style["weight"]
+    assert bool(os2.fsSelection & 1) == style["italic"]
+    assert bool(font["head"].macStyle & 2) == style["italic"]
+    assert font["post"].italicAngle == (-11.25 if style["italic"] else 0)
+    assert font["hhea"].caretSlopeRun == (199 if style["italic"] else 0)
+    assert os2.fsType == 0 and VERSION in font["name"].getDebugName(5)
+    assert font["post"].underlinePosition < 0
+    assert 0 < os2.yStrikeoutPosition < os2.sxHeight
+    assert font["post"].underlineThickness > 0 and os2.yStrikeoutSize > 0
+    # Check the stem rather than the full accented glyph bounding box:
+    # tcaron's floating mark can hide a stem that is still too short.
+    for char in "bdhklłþtţťț":
+        glyph = font["glyf"][cmap[ord(char)]]; start = 0; body_tops = []
+        for end in glyph.endPtsOfContours:
+            ys = [y for x, y in glyph.coordinates[start:end+1]]; start = end+1
+            if min(ys) <= os2.sxHeight and max(ys) > os2.sxHeight:
+                body_tops.append(max(ys))
+        assert body_tops and max(body_tops) == os2.sCapHeight, (key, char, "ascender height", body_tops)
+    if style["weight"] <= 300:
+        period = font["glyf"][cmap[ord(".")]]
+        for char in "ijįﬁ":
+            glyph = font["glyf"][cmap[ord(char)]]; start = 0; dots = []
+            for end in glyph.endPtsOfContours:
+                points = glyph.coordinates[start:end+1]; start = end+1
+                xs, ys = zip(*points)
+                if min(ys) > 550:
+                    dots.append((max(xs)-min(xs), max(ys)-min(ys)))
+            assert len(dots) == 1, (key, char, "missing dot")
+            assert abs(dots[0][0] - (period.xMax-period.xMin)) <= 2, (key, char, "dot width")
+            assert abs(dots[0][1] - (period.yMax-period.yMin)) <= 1, (key, char, "dot height")
+    for name in font.getGlyphOrder():
+        glyph = font["glyf"][name]
+        if glyph.numberOfContours:
+            assert glyph.yMax <= os2.usWinAscent and glyph.yMin >= -os2.usWinDescent, (key, name, "clipping")
+    shaping = hb.Font(hb.Face(path.read_bytes()))
+    def shape(text, features):
+        b = hb.Buffer(); b.add_str(text); b.guess_segment_properties(); hb.shape(shaping, b, features)
+        return b
+    for sequence in ("0123456789", "11110000", "9876543210"):
+        tabular = shape(sequence, {"tnum": True})
+        assert len({p.x_advance for p in tabular.glyph_positions}) == 1, (key, "tnum")
+    assert len({p.x_advance for p in shape("0123456789", {}).glyph_positions}) > 1
+    # Figures share cap height, and a tabular slot stays as tight as the zero.
+    zero_advance = shape("0", {}).glyph_positions[0].x_advance; slot = shape("0", {"tnum": True}).glyph_positions[0].x_advance
+    assert .94 * zero_advance <= slot <= zero_advance, (key, "loose tabular figures", slot, zero_advance)
+    for char in "0123456789":
+        glyph = font["glyf"][cmap[ord(char)]]
+        assert abs(glyph.yMin) <= 12 and abs(glyph.yMax - os2.sCapHeight) <= 12, (key, char, "figure height")
+    for char in "₿←↑→↓↗": assert ord(char) in cmap, (key, char, "missing")
+    characters = "".join(chr(cp) for cp in sorted(cmap)
+        if unicodedata.category(chr(cp))[0] in "LNPS" and not unicodedata.combining(chr(cp)))
+    profiles = profile(path, characters)
+    # Shape every pair through HarfBuzz, rather than approximating GPOS. Each
+    # first character is shaped against all others in one run: a+b a+c a+d ...
+    failures = []; changes = {}; focused = {}; off = {"liga": False, "clig": False}
+    # Characters that decompose into several glyphs are not single-glyph pairs.
+    characters = "".join(c for c in characters if len(shape(c, off).glyph_infos) == 1)
+    lefts, rights, inked = (np.stack([profiles[c][i] for c in characters]) for i in range(3))
+    used = inked.any(axis=0); inked = inked[:, used]
+    # Blank rows hold +/-10000, so they never win the minimum and still fit 16 bits.
+    lefts = lefts[:, used].astype(np.int16); rights = rights[:, used].astype(np.int16)
+    for row, a in enumerate(characters):
+        positions = shape("".join(a+b for b in characters), off).glyph_positions
+        assert len(positions) == 2*len(characters), (key, a, "unexpected substitution")
+        advances = np.array([positions[2*i].x_advance + positions[2*i+1].x_offset - positions[2*i].x_offset - 30 for i in range(len(characters))])
+        gaps = advances + (lefts - rights[row]).min(axis=1).astype(int) - 1
+        for column in np.flatnonzero(gaps < 8):
+            pair, gap = a + characters[column], int(gaps[column])
+            failures.append((pair, gap)); changes[pair] = 12-gap
+        for pair in ("ty", "ab", "qr", "qu", "k.", "mu", "nm", "um", "fi"):
+            if pair[0] == a: focused[pair] = int(gaps[characters.index(pair[1])])
+    if not calibrate: assert not failures, (key, sorted(failures, key=lambda x:x[1])[:15])
+    report = {"pairs": len(characters)**2, "failures": len(failures), "gapsAtMinus30": focused}
+    print(key, report, flush=True)
+    return key, postscript_name, report, changes
+
+
 def run(calibrate=False):
     manifest = json.loads((OUT / "satoma-sans-manifest.json").read_text())
     correction_path = ROOT / "scripts/satoma_spacing.json"
     corrections = json.loads(correction_path.read_text())
-    report = {}; postscript_names = set()
     assert len(manifest["styles"]) == 18
-    for style in manifest["styles"]:
-        key = str(style["weight"]) + ("-italic" if style["italic"] else "")
-        path = OUT / (style["fileStem"] + ".ttf")
-        font = TTFont(path); assert_web_matches(path)
-        cmap = font.getBestCmap(); os2 = font["OS/2"]
-        assert font["name"].getDebugName(16) == "Satoma Sans"
-        name = font["name"].getDebugName(6)
-        assert name not in postscript_names; postscript_names.add(name)
-        assert os2.usWeightClass == style["weight"]
-        assert bool(os2.fsSelection & 1) == style["italic"]
-        assert bool(font["head"].macStyle & 2) == style["italic"]
-        assert font["post"].italicAngle == (-11.25 if style["italic"] else 0)
-        assert font["hhea"].caretSlopeRun == (199 if style["italic"] else 0)
-        assert os2.fsType == 0 and VERSION in font["name"].getDebugName(5)
-        assert font["post"].underlinePosition < 0
-        assert 0 < os2.yStrikeoutPosition < os2.sxHeight
-        assert font["post"].underlineThickness > 0 and os2.yStrikeoutSize > 0
-        # Check the stem rather than the full accented glyph bounding box:
-        # tcaron's floating mark can hide a stem that is still too short.
-        for char in "bdhklłþtţťț":
-            glyph = font["glyf"][cmap[ord(char)]]; start = 0; body_tops = []
-            for end in glyph.endPtsOfContours:
-                ys = [y for x, y in glyph.coordinates[start:end+1]]; start = end+1
-                if min(ys) <= os2.sxHeight and max(ys) > os2.sxHeight:
-                    body_tops.append(max(ys))
-            assert body_tops and max(body_tops) == os2.sCapHeight, (key, char, "ascender height", body_tops)
-        if style["weight"] <= 300:
-            period = font["glyf"][cmap[ord(".")]]
-            for char in "ijįﬁ":
-                glyph = font["glyf"][cmap[ord(char)]]; start = 0; dots = []
-                for end in glyph.endPtsOfContours:
-                    points = glyph.coordinates[start:end+1]; start = end+1
-                    xs, ys = zip(*points)
-                    if min(ys) > 550:
-                        dots.append((max(xs)-min(xs), max(ys)-min(ys)))
-                assert len(dots) == 1, (key, char, "missing dot")
-                assert abs(dots[0][0] - (period.xMax-period.xMin)) <= 2, (key, char, "dot width")
-                assert abs(dots[0][1] - (period.yMax-period.yMin)) <= 1, (key, char, "dot height")
-        for name in font.getGlyphOrder():
-            glyph = font["glyf"][name]
-            if glyph.numberOfContours:
-                assert glyph.yMax <= os2.usWinAscent and glyph.yMin >= -os2.usWinDescent, (key, name, "clipping")
-        shaping = hb.Font(hb.Face(path.read_bytes()))
-        def shape(text, features):
-            b = hb.Buffer(); b.add_str(text); b.guess_segment_properties(); hb.shape(shaping, b, features)
-            return b
-        for sequence in ("0123456789", "11110000", "9876543210"):
-            tabular = shape(sequence, {"tnum": True})
-            assert len({p.x_advance for p in tabular.glyph_positions}) == 1, (key, "tnum")
-        assert len({p.x_advance for p in shape("0123456789", {}).glyph_positions}) > 1
-        characters = "".join(chr(cp) for cp in sorted(cmap)
-            if unicodedata.category(chr(cp))[0] in "LNPS" and not unicodedata.combining(chr(cp)))
-        profiles = profile(path, characters)
-        # Shape each pair through HarfBuzz, rather than approximating GPOS.
-        failures = []; changes = {}; focused = {}
-        for a in characters:
-            _, right, ar = profiles[a]
-            for b in characters:
-                left, _, br = profiles[b]; rows = ar & br
-                if not rows.any(): continue
-                shaped = shape(a + b, {"liga": False, "clig": False})
-                if len(shaped.glyph_positions) != 2: continue
-                first, second = shaped.glyph_positions
-                advance = first.x_advance + second.x_offset - first.x_offset - 30
-                gap = int((advance + left[rows] - right[rows] - 1).min())
-                if gap < 8:
-                    failures.append((a+b, gap)); changes[a+b] = 12-gap
-                if a+b in ("ty", "ab", "qr", "qu", "k.", "mu", "nm", "um", "fi"):
-                    focused[a+b] = gap
-        report[key] = {"pairs": len(characters)**2, "failures": len(failures), "gapsAtMinus30": focused}
-        print(key, report[key], flush=True)
-        if calibrate:
+    # Styles are independent, so check them side by side.
+    with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:
+        results = list(pool.map(audit_style, manifest["styles"], [calibrate]*18))
+    assert len({name for _, name, _, _ in results}) == 18, "duplicate PostScript name"
+    report = {key: data for key, _, data, _ in results}
+    if calibrate:
+        for key, _, _, changes in results:
             target = corrections.setdefault(key, {})
             for pair, amount in changes.items(): target[pair] = target.get(pair, 0) + amount
-            for pair in ("ab", "qr"):
-                target[pair] = target.get(pair, 0) + 32 - focused[pair]
-        else:
-            assert not failures, (key, sorted(failures, key=lambda x:x[1])[:15])
-    if calibrate:
         correction_path.write_text(json.dumps(corrections, ensure_ascii=False, indent=2) + "\n")
     else:
         target = ROOT / "reports/family-audit.json"
