@@ -69,13 +69,32 @@ FALLBACKS = {400: ('local("Arial"), local("ArialMT")', .44704, "100 500"),
 # separate glyphs and never kern, so columns stay aligned.
 FIGURE_PAIRS = {"7.": -58, "7,": -62, "7…": -58, "74": -22, "7/": -18, "/4": -20, "4/": -8,
     # The 7 is open at the lower left, so it moves in under whatever precedes it.
-    "07": -14, "17": -4, "71": 16, "77": 6, "11": 6, "27": -12, "37": -10, "47": -26, "57": -4, "67": -10, "87": -8, "97": -14, "$7": -8, "€7": -8,
+    "07": -14, "17": -4, "71": 16, "77": 6, "11": 10, ".1": -10, ",1": -8, "27": -12, "37": -10, "47": -26, "57": -4, "67": -10, "87": -8, "97": -14, "$7": -8, "€7": -8,
     ".7": -24, ",7": -24, "70": -6, "$4": -6, "1%": -4, "7%": 6,
     "’s": -10, "’t": -6, "’r": -6, "’d": -14, "’v": -4, "’l": 0}
 # Extra width Albert leaves around diagonals and T, out of step with Satoma's
 # tighter straight and round letters. (left, right), in Regular units.
 SIDE_TRIMS = {"X": (20, 14), "T": (9, 5), "Y": (5, 0), "Z": (8, 0), "v": (5, 3), "w": (5, 3), "x": (7, 1), "y": (5, 2), "z": (4, 0)}
-BRAND_PAIRS = {"Li": -17, "iq": -11, "qu": 5, "ui": 3, "id": -11, "iu": -2, "um": 20}
+# Even rhythm: (left, right) units taken from open sides, given to straight and
+# round ones. Set from Satoma's own average gap between letters; running text
+# keeps its width.
+RHYTHM = {
+    **{c: (-3, -4) for c in "bhlmnpdgqu"}, "i": (0, -3), "j": (0, -3), "o": (0, -3), "e": (0, 1),
+    "r": (-3, 2), "t": (3, 2), "f": (2, 2), "z": (7, 8), "k": (-2, 5), "c": (-1, 4), "s": (2, 2),
+    "a": (4, -4), "v": (4, 4), "w": (1, 1), "x": (3, 3), "y": (3, 3),
+    **{c: (-3, -4) for c in "HIMNU"}, **{c: (-3, -3) for c in "BDR"}, **{c: (-1, -3) for c in "OQ"},
+    "A": (0, -3), "P": (-3, 0), "E": (-3, 8), "F": (-3, 9), "L": (-3, 11), "K": (-3, 3),
+    "T": (4, 5), "Y": (3, 5), "Z": (3, 7), "S": (2, 3), "J": (4, -3), "X": (0, 4),
+}
+BRAND_PAIRS = {"Li": -8, "iq": -4, "qu": 3, "id": -4, "um": 7}
+# Pairs that the even sides alone leave too close or too open.
+RHYTHM_PAIRS = {"rt": 10, "ry": 10, "rv": 8, "rw": 6, "rf": 6, "ff": -4, "tt": 3, "ta": 3, "ca": 4, "sa": 6, "ts": 4,
+    "ot": 3, "et": 3, "ct": 4, "Fi": -10, "Fr": -10, "Ti": -4, "Th": -4, "Sw": -4,
+    "TY": 12, "LA": 12, "ET": 8, "TW": 8, "WT": 8, "TV": 8, "DT": -6, "LT": -12, "PY": -8, "BY": -8,
+    "r,": -38, "r.": -38, "r…": -32, "f,": -15, "f.": -15}
+# Open on the right, but only letters move in: browsers ignore kerning with a
+# space, so trimming the side itself would shrink the gap between words.
+OPEN_RIGHT = {"r": -13, "t": -6, "f": -5}
 # Small optical width reductions, stronger in the lighter master. The already
 # matched wordmark bowls, shoulders, stems, and descenders keep their shapes.
 DENSITY_WIDTHS = {
@@ -487,9 +506,9 @@ def redraw(font, weight):
             glyph.coordinates = GlyphCoordinates(points); glyph.flags = array("B", [f for _, c in parts for f in c]); glyph.endPtsOfContours = ends
             glyph.recalcBounds(glyf); glyph.removeHinting()
     for cp, name in cmap.items():
-        trim = SIDE_TRIMS.get(unicodedata.normalize("NFD", chr(cp))[0])
-        if not trim or glyf[name].isComposite(): continue
-        left, right = (round(v*min(1, air)) for v in trim); glyph = glyf[name]
+        base = unicodedata.normalize("NFD", chr(cp))[0]; trim, even = (d.get(base, (0, 0)) for d in (SIDE_TRIMS, RHYTHM))
+        if not any(trim + even) or glyf[name].isComposite(): continue
+        left, right = (round((a+b)*min(1, air)) for a, b in zip(trim, even)); glyph = glyf[name]
         for i, (x, y) in enumerate(glyph.coordinates): glyph.coordinates[i] = (x-left, y)
         glyph.recalcBounds(glyf); font["hmtx"][name] = (font["hmtx"][name][0]-left-right, glyph.xMin); changed.add(name)
     font["OS/2"].recalcUnicodeRanges(font)
@@ -559,7 +578,7 @@ def shear_font(font, slope):
         font["hmtx"][name] = (font["hmtx"][name][0], glyph.xMin)
 
 
-def add_tabular_numbers(font):
+def add_tabular_numbers(font, slope=0):
     """Opt-in equal-width figures for balances, prices, counters, and tables."""
     from fontTools.otlLib.builder import buildLookup, buildSingleSubstSubtable
     from fontTools.ttLib.tables import otTables
@@ -575,11 +594,15 @@ def add_tabular_numbers(font):
         if c == "7": dx -= round((width - glyph.xMax + glyph.xMin) * .12)  # open lower left, as in running text
         for i, (x, y) in enumerate(glyph.coordinates): glyph.coordinates[i] = (x + dx, y)
         if c == "1":
-            # A longer flag fills more of the slot. Half the gain goes to each side.
+            # A foot fills the slot, so the 1 stops floating away from its neighbours.
             assert len(glyph.coordinates) == 6
-            longer = round((width - glyph.xMax + glyph.xMin) * .19)
-            for i, (x, y) in enumerate(glyph.coordinates):
-                glyph.coordinates[i] = (x + longer//2 - (longer if i in (1, 2) else 0), y)
+            (inner, under), (flag, _), _, (outer, _) = [(x - slope*(y-250), y) for x, y in glyph.coordinates[:4]]
+            stem = outer-inner; bar = 700-under; reach = (width-stem)*.267; flag = (inner-flag)*1.08
+            inner = (width-stem)/2 + 14; outer = inner+stem
+            points = [(inner, under), (inner-flag, under), (inner-flag, 700), (outer, 700), (outer, bar),
+                      (outer+reach, bar), (outer+reach, 0), (inner-reach, 0), (inner-reach, bar), (inner, bar)]
+            glyph.coordinates = GlyphCoordinates([(round(x + slope*(y-250)), y) for x, y in points])
+            glyph.flags = array("B", [1]*10); glyph.endPtsOfContours = [9]
         glyph.recalcBounds(glyf); glyph.removeHinting(); glyf[target] = glyph
         font["hmtx"][target] = (width, glyph.xMin); order.append(target)
         font["GDEF"].table.GlyphClassDef.classDefs[target] = 1
@@ -609,11 +632,15 @@ def build(weight, style, source_weight, italic=False):
     spacing = ROOT / "scripts/satoma_spacing.json"
     key = f"{weight}-italic" if italic else str(weight)
     adjustments = json.loads(spacing.read_text()).get(key, {}) if spacing.exists() else {}
-    for pair,amount in (BRAND_PAIRS | FIGURE_PAIRS).items():
+    for pair,amount in (BRAND_PAIRS | RHYTHM_PAIRS | FIGURE_PAIRS).items():
         adjustments[pair]=adjustments.get(pair,0)+amount
+    for left, amount in OPEN_RIGHT.items():
+        for cp in font.getBestCmap():
+            if unicodedata.category(chr(cp)) == "Ll" and unicodedata.normalize("NFD", chr(cp))[0] in LETTER_FREQUENCY:
+                adjustments[left+chr(cp)] = adjustments.get(left+chr(cp), 0) + amount
     add_pair_corrections(font, adjustments)
     bake_tracking(font)
-    add_tabular_numbers(font)
+    add_tabular_numbers(font, slope)
     names = font["name"]
     base_style = style
     style = ("Italic" if weight == 400 else style + " Italic") if italic else style
