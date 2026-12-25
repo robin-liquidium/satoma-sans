@@ -9,7 +9,7 @@ Copy the WOFF2 files, `satoma-sans.css`, and `OFL.txt` from this archive into
 your app's public fonts directory. Import the stylesheet or add:
 
 ```html
-<link rel="stylesheet" href="/fonts/satoma-sans.css?v=0.400" />
+<link rel="stylesheet" href="/fonts/satoma-sans.css?v=0.401" />
 ```
 
 ```css
@@ -60,11 +60,11 @@ For the fastest first render:
 - Put the `@font-face` rules in your main bundled CSS instead of a separate
   stylesheet. That removes one request from the HTML → CSS → font chain.
 - Preload only the one or two files used above the fold, typically regular:
-  `<link rel="preload" href="/fonts/satoma-sans-400.woff2?v=0.400" as="font" type="font/woff2" crossorigin>`
+  `<link rel="preload" href="/fonts/satoma-sans-400.woff2?v=0.401" as="font" type="font/woff2" crossorigin>`
   (or `satoma-sans-400-latin.woff2` with the split stylesheet). The `href`
   must match the CSS URL exactly, query string included, or the font
   downloads twice.
-- The stylesheet and font URLs carry the version (`?v=0.400`), so versioned
+- The stylesheet and font URLs carry the version (`?v=0.401`), so versioned
   URLs can be cached for a year: `Cache-Control: public, max-age=31536000, immutable`.
   Don't apply that to unversioned URLs, or upgrades stay hidden behind the cache.
 - Use only the weights your design needs. Each one is a separate download.
@@ -80,7 +80,7 @@ For the fastest first render:
   glyph names; the license itself ships alongside as `OFL.txt`.
 - Underline and strikethrough are text decorations, not separate font variants.
   Both positioning/thickness metrics are present in the font.
-- Latin and extended Latin: 401 encoded characters, including ₿ and ← ↑ → ↓ ↗. Precomposed accents are
+- Latin and extended Latin: 406 encoded characters, including ₿ Ξ ◎ and ← ↑ → ↓ ↗ ↔. Precomposed accents are
   included; arbitrary combining marks and Cyrillic are not.
 - Standard ligatures, fractions, superscripts, ordinals, and five stylistic sets.
   `font-feature-settings: "ss01"` restores the straight comma, semicolon, and quotes from before

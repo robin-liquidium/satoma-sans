@@ -48,7 +48,7 @@ The family archive includes that source, license, and reproducible generator.
   are unchanged; focused pair corrections preserve clearance in all styles.
   Use CSS letter-spacing: 0 for the default.
 - Figures except the full-size 1, superscripts, fractions, . , ; : … · ‘ ’ “ ” ‚ „
-  ? ¿ & @ % ‰, arrows, and C G J S c s (with accents) are constructed in
+  ? ¿ & @ % ‰ Ξ Σ ◎ ⌘, arrows, and C G J S c s (with accents) are constructed in
   `font/scripts/satoma_drawing.py` from centre lines and an elliptical nib. Stem
   weights come from Satoma's own I, T, and period. ₿ is Satoma's B with ticks
   and bars. The 1 and $ € ¢ keep Albert's outlines with new spacing; the currency
