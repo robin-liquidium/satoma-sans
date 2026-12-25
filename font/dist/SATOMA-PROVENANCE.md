@@ -1,8 +1,9 @@
 # Satoma Sans provenance
 
 Satoma Sans is a modified version of **Albert Sans**. It is not a from-scratch
-or exclusively owned font design. Since 0.400 its figures, most punctuation,
-and eight letters are original drawings; the rest derives from Albert Sans.
+or exclusively owned font design. Since 0.400 its figures (except the
+full-size 1), most punctuation, and six letters with their accented forms are
+original drawings; the rest derives from Albert Sans.
 
 ## Foundation and license
 
