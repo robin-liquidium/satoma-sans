@@ -1,8 +1,9 @@
 # Satoma Sans provenance
 
 Satoma Sans is a modified version of **Albert Sans**. It is not a from-scratch
-or exclusively owned font design. Release 0.302 changes packaging, provenance,
-and metadata only; its font outlines and spacing match 0.301.
+or exclusively owned font design. Since 0.400 its figures (except the
+full-size 1), most punctuation, and six letters with their accented forms are
+original drawings; the rest derives from Albert Sans.
 
 ## Foundation and license
 
@@ -46,21 +47,32 @@ The family archive includes that source, license, and reproducible generator.
   and proportional reduction for standard ligatures. Existing upright outlines
   are unchanged; focused pair corrections preserve clearance in all styles.
   Use CSS letter-spacing: 0 for the default.
+- Figures except the full-size 1, superscripts, fractions, . , ; : … · ‘ ’ “ ” ‚ „
+  ? ¿ & @ % ‰, arrows, and C G J S c s (with accents) are constructed in
+  `font/scripts/satoma_drawing.py` from centre lines and an elliptical nib. Stem
+  weights come from Satoma's own I, T, and period. ₿ is Satoma's B with ticks
+  and bars. The 1 and $ € ¢ keep Albert's outlines with new spacing; the currency
+  stripes are slightly thicker.
 - Ten unencoded tabular digits in every style, accessible through `tnum`, retain
-  each digit's outline and center it in a shared advance. Default digits remain
+  each digit's outline, except a longer flag on the 1, and center it in a shared
+  advance; the 7 sits slightly left. Default digits remain
   proportional. Underline/strike metrics and native italic caret slope retained.
 - Correct legacy Regular/Bold/Italic style linking and one typographic family
   prevent the expanded styles from overwriting one another in desktop apps.
 - Albert's Latin/extended Latin coverage and OpenType features retained.
   No Cyrillic glyphs are claimed or silently imported from another font.
 
-No TT Commons Pro/Liquidium font data, SVG paths, or kerning is imported.
+No TT Commons Pro/Liquidium font data, SVG paths, or kerning is imported. For
+0.400, TT Commons Pro was a visual reference: rendered specimens were compared
+side by side, along with overall widths and stem weights, to judge proportion
+and spacing. Its outlines were not traced, copied, or read by the build.
 The shared visual brief is not a claim of TypeType endorsement or a blanket
 legal clearance for trademarks or other third-party rights.
 
 ## Rebuild
 
 Install `font/requirements.txt`, then run `python font/scripts/generate_satoma.py`.
-Only the bundled Albert sources and Satoma's pair correction data are read.
+Only the bundled Albert sources, Satoma's drawing code, and its pair correction
+data are read.
 Run `python font/scripts/audit_satoma_family.py` with Pillow, numpy, and uharfbuzz
 installed to verify all styles; `--proof` creates visual specimen sheets.

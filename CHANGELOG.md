@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.400 — 2026-12-25
+
+Text reflows slightly: figures and punctuation are narrower than in 0.303.
+
+- New figures in every weight and italic, drawn from scratch: an oval 0, round
+  bowls on 2, 3, 5, 6, 8, and 9, and a narrower 4. The 1 keeps its flat flag.
+  Superscripts and ½ ¼ ¾ are drawn at their own size to match.
+- Closer number spacing. Regular's figures are 8% narrower on average, and
+  tabular slots drop from 650 to 564 units. Pairs such as "7." and "47" are kerned.
+  The tabular 1 has a longer flag, so 11 no longer falls apart in columns.
+- New comma, semicolon, and curly quotes: a slanted cut with one soft corner and
+  a slight taper. A closer period and a shorter hyphen. New ? & @ %.
+- $ € ¢ keep their shapes, with slightly thicker stripes, and sit closer.
+- Redrawn C, G, J, S, c, and s, with level-cut terminals and every accented form.
+- Even letter rhythm: "ab" and "qr" are no longer squeezed, and T, X, Y, v, w,
+  x, and y sit closer. The built-in tracking is now taken equally from both
+  sides, so centred labels are truly centred.
+- Added ₿, with the logo's bars at the left, and ← ↑ → ↓ ↗, also in the split stylesheet's Latin core.
+- `ss01` now restores the previous straight comma, semicolon, and quotes; `ss03` restores the
+  previous ampersand. Both sets' earlier alternates are gone.
+- The audit runs the browser font sanitizer on every file and checks figure
+  heights and tabular width. It checks styles in parallel.
+
 ## 0.303 — 2026-11-06
 
 - WOFF2 files are about 13% smaller: they carry the standard OFL reference

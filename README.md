@@ -51,8 +51,8 @@ is not an immutable production dependency.
 | 900 | Black |
 
 Each weight has upright and native italic files: 18 static styles, TTF and
-WOFF2 (complete, plus Latin core and extended halves), 395 encoded Latin/extended Latin characters, proportional and tabular
-numbers. Underline and strikethrough work through normal text decoration.
+WOFF2 (complete, plus Latin core and extended halves), 401 encoded Latin/extended Latin characters, proportional and tabular
+numbers, ₿ and arrows. Underline and strikethrough work through normal text decoration.
 This is not a variable font, and it does not include Cyrillic or arbitrary
 combining-mark coverage. Current releases are pre-1.0.
 

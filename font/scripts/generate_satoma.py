@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Satoma Sans: an explicitly approved, SIL-OFL-licensed Albert Sans derivative.
 
-Only Albert is read. No TT Commons/Liquidium font or SVG data is imported.
+Only Albert is read; satoma_drawing.py constructs the redrawn glyphs from scratch.
+No TT Commons/Liquidium font or SVG data is imported.
 """
 from __future__ import annotations
 
@@ -9,15 +10,24 @@ import hashlib
 import copy
 import json
 import math
+import os
 import unicodedata
 import zipfile
+from array import array
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import pathops
 from fontTools import subset
+from fontTools.pens.cu2quPen import Cu2QuPen
+from fontTools.pens.recordingPen import DecomposingRecordingPen, replayRecording
+from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.woff2 import WOFF2FlavorData
 from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates
 from fontTools.varLib.instancer import instantiateVariableFont
+
+import satoma_drawing as drawing
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
@@ -27,7 +37,7 @@ SOURCE_SHA = "8fe5d4cf5822d7096d4d17ad781c90f97c745ac13a22be619db74966fba45fda"
 ITALIC_SOURCE = SOURCE.with_name("AlbertSans-Italic.ttf")
 ITALIC_SOURCE_SHA = "16eb3291f7389045e90a00abb66a3d2bca1d03387b7ebbbc2b0cd9a094f86226"
 UPSTREAM_COMMIT = "fffdadf0f0c9cc1ec8b407063424a8bfbee05611"
-VERSION = "0.303"
+VERSION = "0.400"
 DEFAULT_TRACKING_EM = -0.025
 WEIGHTS = {100: ("Thin", 100), 200: ("ExtraLight", 180), 300: ("Light", 260),
            400: ("Regular", 350), 500: ("Medium", 475), 600: ("DemiBold", 590),
@@ -36,6 +46,7 @@ WEIGHTS = {100: ("Thin", 100), 200: ("ExtraLight", 180), 300: ("Light", 260),
 # These transform Albert's own outlines; no reference paths are imported.
 WIDTH_SCALE = {"L": 1.027, "m": .933, "n": .9665, "h": .9665, "u": 1.039}
 X_HEIGHT = 511
+OVERLAP = 0x40
 # Browser files replace the embedded license text with the standard OFL reference;
 # the full text ships beside them as OFL.txt. Outlines, metrics, and OpenType
 # layout are byte-for-byte the desktop design.
@@ -44,7 +55,7 @@ WEB_LICENSE = ("This Font Software is licensed under the SIL Open Font License, 
 # Characters almost every Latin page uses. The rest of the character set is a
 # second file that browsers fetch only when a page contains one of its characters.
 WEB_CORE = set(range(0x20, 0x100)) | set(range(0x2000, 0x2070)) | {
-    0x131, 0x152, 0x153, 0x2C6, 0x2DA, 0x2DC, 0x20AC, 0x2122, 0x2212}
+    0x131, 0x152, 0x153, 0x2C6, 0x2DA, 0x2DC, 0x20AC, 0x20BF, 0x2122, 0x2212} | set(range(0x2190, 0x2194)) | {0x2197}
 # Weighted English letter frequencies, for matching the fallback's text width.
 LETTER_FREQUENCY = {"a": 8.2, "b": 1.5, "c": 2.8, "d": 4.3, "e": 12.7, "f": 2.2, "g": 2.0,
     "h": 6.1, "i": 7.0, "j": .15, "k": .77, "l": 4.0, "m": 2.4, "n": 6.7, "o": 7.5, "p": 1.9,
@@ -54,6 +65,16 @@ LETTER_FREQUENCY = {"a": 8.2, "b": 1.5, "c": 2.8, "d": 4.3, "e": 12.7, "f": 2.2,
 # metric-identical Liberation Sans), and the weights each fallback face covers.
 FALLBACKS = {400: ('local("Arial"), local("ArialMT")', .44704, "100 500"),
     700: ('local("Arial Bold"), local("Arial-BoldMT")', .4841, "600 900")}
+# Figures and the punctuation that sits inside amounts. Tabular figures are
+# separate glyphs and never kern, so columns stay aligned.
+FIGURE_PAIRS = {"7.": -58, "7,": -62, "7…": -58, "74": -22, "7/": -18, "/4": -20, "4/": -8,
+    # The 7 is open at the lower left, so it moves in under whatever precedes it.
+    "07": -14, "17": -4, "71": 16, "77": 6, "11": 6, "27": -12, "37": -10, "47": -26, "57": -4, "67": -10, "87": -8, "97": -14, "$7": -8, "€7": -8,
+    ".7": -24, ",7": -24, "70": -6, "$4": -6, "1%": -4, "7%": 6,
+    "’s": -10, "’t": -6, "’r": -6, "’d": -14, "’v": -4, "’l": 0}
+# Extra width Albert leaves around diagonals and T, out of step with Satoma's
+# tighter straight and round letters. (left, right), in Regular units.
+SIDE_TRIMS = {"X": (20, 14), "T": (9, 5), "Y": (5, 0), "Z": (8, 0), "v": (5, 3), "w": (5, 3), "x": (7, 1), "y": (5, 2), "z": (4, 0)}
 BRAND_PAIRS = {"Li": -17, "iq": -11, "qu": 5, "ui": 3, "id": -11, "iu": -2, "um": 20}
 # Small optical width reductions, stronger in the lighter master. The already
 # matched wordmark bowls, shoulders, stems, and descenders keep their shapes.
@@ -108,7 +129,7 @@ def customize(font, italic=False, weight=400):
     stem = glyf[cmap[ord("i")]].coordinates[1][0] - glyf[cmap[ord("i")]].coordinates[0][0]
     period = glyf[cmap[ord(".")]]
     dot_width = period.xMax - period.xMin if weight <= 300 else max(80, stem * 1.095)
-    dot_height = period.yMax - period.yMin if weight <= 300 else dot_width
+    dot_height = dot_width
     targets = {c: [tuple(glyf[cmap[ord(c)]].coordinates[i]) for i in indices]
                for c, indices in corners.items()}
     ascenders = {c: max(y for x,y in glyf[cmap[ord(c)]].coordinates) for c in "bdhklł"}
@@ -323,6 +344,157 @@ def densify(font, weight):
     return processed
 
 
+def to_glyph(path):
+    """Quadratic TrueType outline with clean integer-ready winding."""
+    path = pathops.Path(path); path.simplify(fix_winding=True, keep_starting_points=False, clockwise=True)
+    pen = TTGlyphPen(None); path.draw(Cu2QuPen(pen, .3, reverse_direction=False))
+    glyph = pen.glyph(); points, flags, ends, first = [], [], [], 0
+    for end in glyph.endPtsOfContours:
+        contour = [(tuple(glyph.coordinates[i]), glyph.flags[i]) for i in range(first, end+1)]; first = end+1
+        # Boolean operations can leave joints a fraction of a unit apart.
+        kept = [p for i, p in enumerate(contour) if not (p[1] & 1 and contour[i-1][1] & 1 and math.dist(p[0], contour[i-1][0]) < .75)]
+        if len(kept) < 3: continue
+        points.extend(p for p, _ in kept); flags.extend(f for _, f in kept); ends.append(len(points)-1)
+    glyph.coordinates = GlyphCoordinates(points); glyph.flags = array("B", flags)
+    glyph.endPtsOfContours = ends; glyph.numberOfContours = len(ends)
+    return glyph
+
+
+def contours_of(glyph):
+    """Each contour's points and on/off-curve flags, without other flag bits."""
+    first = 0
+    for end in glyph.endPtsOfContours:
+        yield [tuple(p) for p in glyph.coordinates[first:end+1]], [f & 1 for f in glyph.flags[first:end+1]]
+        first = end+1
+
+
+def same_contour(a, b):
+    """Horizontal distance from contour a to its copy b, or None."""
+    if len(a) != len(b): return None
+    dx = b[0][0]-a[0][0]
+    return dx if all(abs(q[0]-p[0]-dx) < 1.5 and abs(q[1]-p[1]) < 1.5 for p, q in zip(a, b)) else None
+
+
+def single_substitutions(font, tag):
+    """The editable glyph mapping behind a one-to-one feature."""
+    table = font["GSUB"].table
+    lookups = {i for record in table.FeatureList.FeatureRecord if record.FeatureTag == tag for i in record.Feature.LookupListIndex}
+    assert len(lookups) == 1, (tag, lookups)
+    return table.LookupList.Lookup[lookups.pop()].SubTable[0].mapping
+
+
+def redraw(font, weight):
+    """Install Satoma's own figures, symbols, and letters over Albert's.
+
+    Accented letters keep their accents: the base contour inside each one is
+    found by comparison, swapped, and the accents recentred over it.
+    """
+    cmap, glyf = font.getBestCmap(), font["glyf"]
+    def extent(char):
+        xs, ys = zip(*glyf[cmap[ord(char)]].coordinates); return min(xs), min(ys), max(xs), max(ys)
+    x0, _, x1, _ = extent("I"); stem = x1-x0
+    tops = sorted({round(y, 3) for _, y in glyf[cmap[ord("T")]].coordinates}); bar = tops[-1]-tops[-2]
+    dot = extent("."); style = drawing.Style(stem, bar, dot[2]-dot[0])
+    # How open this weight sets its capitals, relative to Regular's 71.5 units.
+    h = extent("H"); air = (font["hmtx"][cmap[ord("H")]][0] - (h[2]-h[0]) + font["head"].unitsPerEm*DEFAULT_TRACKING_EM)/2/71.5
+    half = -font["head"].unitsPerEm*DEFAULT_TRACKING_EM/2
+    # Long numbers are read digit by digit, so figures tighten less when heavy.
+    looser = max(air, (air+1)/2)
+
+    def store(name, glyph, left, right, air=air):
+        """Place at final side bearings; bake_tracking later removes the slack."""
+        xs = [x for x, y in glyph.coordinates]; dx = left*air + half - min(xs)
+        for i, (x, y) in enumerate(glyph.coordinates): glyph.coordinates[i] = (x+dx, y)
+        glyph.recalcBounds(glyf); glyph.removeHinting(); glyf[name] = glyph
+        font["hmtx"][name] = (round(max(xs)-min(xs) + (left+right)*air + 2*half), glyph.xMin)
+        return dx
+
+    changed = set(); order = list(font.getGlyphOrder())
+    # The previous slash punctuation and ampersand stay available as ss01/ss03.
+    glyph_set = font.getGlyphSet(); mapping = single_substitutions(font, "ss01")
+    for char, alternate in {",": "comma.ss01", ";": "semicolon.ss01", "‘": "quoteleft.ss01", "’": "quoteright.ss01",
+                            "“": "quotedblleft.ss01", "”": "quotedblright.ss01", "‚": "quotesinglbase.ss01",
+                            "„": "quotedblbase.ss01", "&": "ampersand.ss03"}.items():
+        name = cmap[ord(char)]
+        if alternate not in order:  # Albert has no alternate for these three
+            order.append(alternate); mapping[name] = alternate; font["GDEF"].table.GlyphClassDef.classDefs[alternate] = 1
+        # Decomposed, so the old semicolon keeps the old comma and period.
+        recording = DecomposingRecordingPen(glyph_set); glyph_set[name].draw(recording)
+        pen = TTGlyphPen(None); replayRecording(recording.value, pen); glyf[alternate] = pen.glyph()
+        glyf[alternate].recalcBounds(glyf); font["hmtx"][alternate] = (font["hmtx"][name][0], glyf[alternate].xMin); changed.add(alternate)
+    shapes = drawing.figures_and_symbols(style)
+    b = pathops.Path(); font.getGlyphSet()[cmap[ord("B")]].draw(b.getPen(glyphSet=None))
+    b.simplify(fix_winding=True, clockwise=False); shapes["₿"] = drawing.bitcoin(style, b)
+    names = {0x20BF: "uni20BF", 0x2190: "arrowleft", 0x2191: "arrowup", 0x2192: "arrowright", 0x2193: "arrowdown", 0x2197: "uni2197"}
+    for char, path in shapes.items():
+        name = cmap.get(ord(char)) or names[ord(char)]
+        if name not in order:
+            order.append(name); font["GDEF"].table.GlyphClassDef.classDefs[name] = 1
+            for table in font["cmap"].tables:
+                if table.isUnicode(): table.cmap[ord(char)] = name
+        store(name, to_glyph(path), *drawing.SIDES.get(char, (28, 28)), air=looser if char in drawing.DIGITS else air); changed.add(name)
+    for char in drawing.KEPT:
+        name = cmap[ord(char)]; glyph = copy.deepcopy(glyf[name]); assert not glyph.isComposite(), name
+        drawing.thicken(style, char, glyph.coordinates)
+        store(name, glyph, *drawing.SIDES[char], air=looser if char in drawing.DIGITS else air); changed.add(name)
+    # A shorter, closer hyphen: compounds such as loan-to-value hold together.
+    for char in "-\u00ad":
+        name = cmap[ord(char)]; glyph = copy.deepcopy(glyf[name]); assert not glyph.isComposite()
+        for i, (x, y) in enumerate(glyph.coordinates): glyph.coordinates[i] = (x*.86, y)
+        if name not in changed: store(name, glyph, 34, 34); changed.add(name)
+    font.setGlyphOrder(order)
+
+    drawn = {char: to_glyph(path) for char, path in drawing.letters(style).items()}
+    for char, glyph in drawn.items():
+        base = cmap[ord(char)]; old = list(contours_of(glyf[base])); old_box = extent(char); metrics = font["hmtx"][base]
+        family = [(cp, name) for cp, name in cmap.items() if name != base and unicodedata.normalize("NFD", chr(cp))[0] == char]
+        store(base, glyph, *drawing.SIDES[char]); changed.add(base)
+        new = list(contours_of(glyf[base])); new_box = extent(char); shift = (new_box[0]+new_box[2]-old_box[0]-old_box[2])/2
+        for cp, name in family:
+            target = glyf[name]; assert not target.isComposite(), name
+            rest, offsets = [], []
+            for points, flags in contours_of(target):
+                offset = next((d for d in (same_contour(o, points) for o, _ in old) if d is not None), None)
+                if offset is None and char == "k" and abs(min(y for _, y in points)) < 1.5:
+                    # The italic's flattened caron k has its own point structure.
+                    offset = min(x for x, _ in points) - old_box[0]
+                if offset is None: rest.append(([(x+shift, y) for x, y in points], flags))
+                else: offsets.append(offset)
+            assert len(offsets) == len(old), (name, "base outline not found")
+            rest = [([(x-offsets[0], y) for x, y in p], f) for p, f in rest]
+            combined = new + rest; points = [p for c, _ in combined for p in c]
+            target.coordinates = GlyphCoordinates(points); target.flags = array("B", [f for _, c in combined for f in c])
+            # A cedilla overlaps its letter. The format allows this bit only on
+            # the first point; browsers reject the whole font otherwise.
+            target.flags[0] |= OVERLAP
+            ends, total = [], 0
+            for c, _ in combined: total += len(c); ends.append(total-1)
+            target.endPtsOfContours = ends; target.numberOfContours = len(ends)
+            target.recalcBounds(glyf); target.removeHinting()
+            font["hmtx"][name] = (font["hmtx"][base][0], target.xMin); changed.add(name)
+    if weight <= 300:
+        # Light i/j dots are the period itself, moved into place.
+        full_stop = next(contours_of(glyf[cmap[ord(".")]])); px, py = ([p[i] for p in full_stop[0]] for i in (0, 1))
+        for char in "ijį\ufb01":
+            glyph = glyf[cmap[ord(char)]]; parts = list(contours_of(glyph))
+            for i, (points, _) in enumerate(parts):
+                xs, ys = zip(*points)
+                if min(ys) <= 550: continue
+                dx, dy = ((min(o)+max(o)-min(n)-max(n))/2 for o, n in ((xs, px), (ys, py)))
+                parts[i] = ([(x+dx, y+dy) for x, y in full_stop[0]], full_stop[1])
+            points = [p for c, _ in parts for p in c]; ends = [sum(len(c) for c, _ in parts[:i+1])-1 for i in range(len(parts))]
+            glyph.coordinates = GlyphCoordinates(points); glyph.flags = array("B", [f for _, c in parts for f in c]); glyph.endPtsOfContours = ends
+            glyph.recalcBounds(glyf); glyph.removeHinting()
+    for cp, name in cmap.items():
+        trim = SIDE_TRIMS.get(unicodedata.normalize("NFD", chr(cp))[0])
+        if not trim or glyf[name].isComposite(): continue
+        left, right = (round(v*min(1, air)) for v in trim); glyph = glyf[name]
+        for i, (x, y) in enumerate(glyph.coordinates): glyph.coordinates[i] = (x-left, y)
+        glyph.recalcBounds(glyf); font["hmtx"][name] = (font["hmtx"][name][0]-left-right, glyph.xMin); changed.add(name)
+    font["OS/2"].recalcUnicodeRanges(font)
+    return changed
+
+
 def bake_tracking(font):
     """Make the approved -0.025em rhythm native, without changing outlines/kern.
 
@@ -341,12 +513,22 @@ def bake_tracking(font):
                 for ligatures in sub.ligatures.values():
                     for ligature in ligatures:
                         counts[ligature.LigGlyph] = len(ligature.Component) + 1
-    delta = round(font["head"].unitsPerEm * DEFAULT_TRACKING_EM)
+    delta = round(font["head"].unitsPerEm * DEFAULT_TRACKING_EM); glyf = font["glyf"]
     for name, (advance, lsb) in list(font["hmtx"].metrics.items()):
         if advance == 0: continue
         advance += delta * counts.get(name, 1)
         assert advance > 0, (name, "tracking erased advance")
+        # Take half from each side. Letter fit is the same as taking it all from
+        # the right, but centred labels and left-aligned text now sit true.
+        # Composites inherit the move from their components.
+        glyph = glyf[name]
+        if glyph.numberOfContours > 0:
+            for i, (x, y) in enumerate(glyph.coordinates): glyph.coordinates[i] = (x + delta//2, y)
+            glyph.recalcBounds(glyf); lsb = glyph.xMin
         font["hmtx"][name] = (advance, lsb)
+    for name, (advance, _) in list(font["hmtx"].metrics.items()):
+        if glyf[name].isComposite():  # only now has every component moved
+            glyf[name].recalcBounds(glyf); font["hmtx"][name] = (advance, glyf[name].xMin)
 
 
 def shear_font(font, slope):
@@ -381,13 +563,22 @@ def add_tabular_numbers(font):
     from fontTools.otlLib.builder import buildLookup, buildSingleSubstSubtable
     from fontTools.ttLib.tables import otTables
     cmap = font.getBestCmap(); mapping = {}; glyf = font["glyf"]
-    width = math.ceil(max(font["hmtx"][cmap[ord(c)]][0] for c in "0123456789") / 50) * 50
+    # One slot for every figure: the zero's own, a touch closer. Rounding up to a
+    # coarse grid is what made columns of numbers look letterspaced before 0.400.
+    width = round(font["hmtx"][cmap[ord("0")]][0] * .955 / 2) * 2
     order = list(font.getGlyphOrder())
     for c in "0123456789":
         name = cmap[ord(c)]; target = name + ".tnum"; mapping[name] = target
         glyph = copy.deepcopy(glyf[name]); advance, lsb = font["hmtx"][name]
         dx = round((width - advance) / 2)
+        if c == "7": dx -= round((width - glyph.xMax + glyph.xMin) * .12)  # open lower left, as in running text
         for i, (x, y) in enumerate(glyph.coordinates): glyph.coordinates[i] = (x + dx, y)
+        if c == "1":
+            # A longer flag fills more of the slot. Half the gain goes to each side.
+            assert len(glyph.coordinates) == 6
+            longer = round((width - glyph.xMax + glyph.xMin) * .19)
+            for i, (x, y) in enumerate(glyph.coordinates):
+                glyph.coordinates[i] = (x + longer//2 - (longer if i in (1, 2) else 0), y)
         glyph.recalcBounds(glyf); glyph.removeHinting(); glyf[target] = glyph
         font["hmtx"][target] = (width, glyph.xMin); order.append(target)
         font["GDEF"].table.GlyphClassDef.classDefs[target] = 1
@@ -412,12 +603,12 @@ def build(weight, style, source_weight, italic=False):
     slope = math.tan(math.radians(-font["post"].italicAngle)) if italic else 0
     if italic: shear_font(font, -slope)
     changed = customize(font, italic, weight)
-    changed=sorted(set(changed)|densify(font,weight))
+    changed=sorted(set(changed)|densify(font,weight)|redraw(font, weight))
     if italic: shear_font(font, slope)
     spacing = ROOT / "scripts/satoma_spacing.json"
     key = f"{weight}-italic" if italic else str(weight)
     adjustments = json.loads(spacing.read_text()).get(key, {}) if spacing.exists() else {}
-    for pair,amount in BRAND_PAIRS.items():
+    for pair,amount in (BRAND_PAIRS | FIGURE_PAIRS).items():
         adjustments[pair]=adjustments.get(pair,0)+amount
     add_pair_corrections(font, adjustments)
     bake_tracking(font)
@@ -508,7 +699,8 @@ def main():
     assert hashlib.sha256(SOURCE.read_bytes()).hexdigest() == SOURCE_SHA, "Unexpected Albert source"
     assert hashlib.sha256(ITALIC_SOURCE.read_bytes()).hexdigest() == ITALIC_SOURCE_SHA, "Unexpected Albert italic source"
     OUT.mkdir(parents=True, exist_ok=True)
-    styles = [build(weight, *parameters, italic=italic) for italic in (False, True) for weight, parameters in WEIGHTS.items()]
+    jobs = [(weight, *parameters, italic) for italic in (False, True) for weight, parameters in WEIGHTS.items()]
+    with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool: styles = list(pool.map(build, *zip(*jobs)))
     codepoints = styles[0]["codepoints"]
     assert all(style["codepoints"] == codepoints for style in styles)
     styles = [{k: v for k, v in style.items() if k not in ("codepoints", "modifiedGlyphs")} for style in styles]

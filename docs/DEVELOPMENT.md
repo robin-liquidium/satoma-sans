@@ -6,7 +6,8 @@ Use Python 3.12, Node 24, and pnpm 11.25. Run `pnpm setup:font` once to install
 the pinned font dependencies in `.venv`, and `pnpm install --frozen-lockfile`.
 
 - `pnpm build` rebuilds all fonts, validates packaging, prepares the website, and runs its typecheck/build.
-- `pnpm test:font` audits all 18 styles, outlines/metrics parity, dot sizes, shaping, and pair clearances.
+- `pnpm test:font` audits all 18 styles: the browser font sanitizer, outlines/metrics parity, figure and dot sizes, shaping, and pair clearances.
+- `font/scripts/satoma_drawing.py` holds the drawn figures, punctuation, and letters. Calibration measures the fonts in `font/dist`, so after changing a shape or side bearing: `pnpm build:font`, then `.venv/bin/python font/scripts/audit_satoma_family.py --calibrate`, then `pnpm build:font` again and `pnpm test:font`.
 - `pnpm dev` starts the local specimen at http://127.0.0.1:3002.
 - In another terminal, `pnpm --dir website exec playwright install chromium` then `pnpm test:website` runs browser tests.
 - `pnpm --dir website build` type-checks and runs `cf build`, which writes the deploy bundle to `website/.cloudflare/output`.
