@@ -153,9 +153,12 @@ def audit_style(style, calibrate=False):
         assert len(positions) == 2*len(characters), (key, a, "unexpected substitution")
         advances = np.array([positions[2*i].x_advance + positions[2*i+1].x_offset - positions[2*i].x_offset - 30 for i in range(len(characters))])
         gaps = advances + (lefts - rights[row]).min(axis=1).astype(int) - 1
-        for column in np.flatnonzero(gaps < 8):
+        # Calibration also lifts pairs just above the limit: rasterizer versions
+        # can disagree by a unit, and that must not decide whether an audit passes.
+        for column in np.flatnonzero(gaps < 10):
             pair, gap = a + characters[column], int(gaps[column])
-            failures.append((pair, gap)); changes[pair] = 12-gap
+            changes[pair] = 12-gap
+            if gap < 8: failures.append((pair, gap))
         for pair in ("ty", "ab", "qr", "qu", "k.", "mu", "nm", "um", "fi"):
             if pair[0] == a: focused[pair] = int(gaps[characters.index(pair[1])])
     if not calibrate: assert not failures, (key, sorted(failures, key=lambda x:x[1])[:15])
