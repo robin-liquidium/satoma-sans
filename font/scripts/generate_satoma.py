@@ -67,8 +67,10 @@ FALLBACKS = {400: ('local("Arial"), local("ArialMT")', .44704, "100 500"),
     700: ('local("Arial Bold"), local("Arial-BoldMT")', .4841, "600 900")}
 # Figures and the punctuation that sits inside amounts. Tabular figures are
 # separate glyphs and never kern, so columns stay aligned.
-FIGURE_PAIRS = {"7.": -58, "7,": -62, "7…": -58, "74": -22, "7/": -18, "/4": -20, "4/": -8, ".1": -12, ",1": -12,
-    "17": -10, "47": -14, "97": -6, "07": -6, "70": -6, "$1": -8, "$4": -6, "$7": -4, "1%": -4, "7%": 6,
+FIGURE_PAIRS = {"7.": -58, "7,": -62, "7…": -58, "74": -22, "7/": -18, "/4": -20, "4/": -8,
+    # The 7 is open at the lower left, so it moves in under whatever precedes it.
+    "07": -14, "17": -4, "71": 16, "77": 6, "11": 6, "27": -12, "37": -10, "47": -26, "57": -4, "67": -10, "87": -8, "97": -14, "$7": -8, "€7": -8,
+    ".7": -24, ",7": -24, "70": -6, "$4": -6, "1%": -4, "7%": 6,
     "’s": -10, "’t": -6, "’r": -6, "’d": -14, "’v": -4, "’l": 0}
 # Extra width Albert leaves around diagonals and T, out of step with Satoma's
 # tighter straight and round letters. (left, right), in Regular units.
@@ -396,8 +398,10 @@ def redraw(font, weight):
     # How open this weight sets its capitals, relative to Regular's 71.5 units.
     h = extent("H"); air = (font["hmtx"][cmap[ord("H")]][0] - (h[2]-h[0]) + font["head"].unitsPerEm*DEFAULT_TRACKING_EM)/2/71.5
     half = -font["head"].unitsPerEm*DEFAULT_TRACKING_EM/2
+    # Long numbers are read digit by digit, so figures tighten less when heavy.
+    looser = max(air, (air+1)/2)
 
-    def store(name, glyph, left, right):
+    def store(name, glyph, left, right, air=air):
         """Place at final side bearings; bake_tracking later removes the slack."""
         xs = [x for x, y in glyph.coordinates]; dx = left*air + half - min(xs)
         for i, (x, y) in enumerate(glyph.coordinates): glyph.coordinates[i] = (x+dx, y)
@@ -428,7 +432,10 @@ def redraw(font, weight):
             order.append(name); font["GDEF"].table.GlyphClassDef.classDefs[name] = 1
             for table in font["cmap"].tables:
                 if table.isUnicode(): table.cmap[ord(char)] = name
-        store(name, to_glyph(path), *drawing.SIDES.get(char, (28, 28))); changed.add(name)
+        store(name, to_glyph(path), *drawing.SIDES.get(char, (28, 28)), air=looser if char in drawing.DIGITS else air); changed.add(name)
+    for char in drawing.KEPT:
+        name = cmap[ord(char)]; glyph = copy.deepcopy(glyf[name]); assert not glyph.isComposite(), name
+        store(name, glyph, *drawing.SIDES[char], air=looser if char in drawing.DIGITS else air); changed.add(name)
     # A shorter, closer hyphen: compounds such as loan-to-value hold together.
     for char in "-\u00ad":
         name = cmap[ord(char)]; glyph = copy.deepcopy(glyf[name]); assert not glyph.isComposite()
@@ -437,21 +444,10 @@ def redraw(font, weight):
     font.setGlyphOrder(order)
 
     drawn = {char: to_glyph(path) for char, path in drawing.letters(style).items()}
-    # K and k keep Satoma's own stem, including its rounded corner.
-    for char, height, meet, split, width in (("K", 700, (262, 268, 318), .2, (470, 476, 566)), ("k", 511, (178, 180, 212), .22, (392, 398, 486))):
-        x0, _, x1, _ = extent(char); corner = stem*.40; path = pathops.Path(); pen = path.getPen(glyphSet=None)
-        width = style(*width); pen.moveTo((0, 0)); pen.lineTo((0, 700))
-        if char == "k": pen.lineTo((stem-corner, 700)); pen.qCurveTo((stem, 700), (stem, 700-corner))
-        else: pen.lineTo((stem, 700))
-        pen.lineTo((stem, 0)); pen.closePath()
-        drawn[char] = to_glyph(drawing.union(path, drawing.arms(style, stem, width, height, style(*meet), split)))
     for char, glyph in drawn.items():
         base = cmap[ord(char)]; old = list(contours_of(glyf[base])); old_box = extent(char); metrics = font["hmtx"][base]
         family = [(cp, name) for cp, name in cmap.items() if name != base and unicodedata.normalize("NFD", chr(cp))[0] == char]
-        if char in "Kk":
-            left = old_box[0] - half; right = metrics[0] - old_box[2] - half; sides = (left/air, right/air)
-        else: sides = drawing.SIDES[char]
-        store(base, glyph, *sides); changed.add(base)
+        store(base, glyph, *drawing.SIDES[char]); changed.add(base)
         new = list(contours_of(glyf[base])); new_box = extent(char); shift = (new_box[0]+new_box[2]-old_box[0]-old_box[2])/2
         for cp, name in family:
             target = glyf[name]; assert not target.isComposite(), name
@@ -568,13 +564,20 @@ def add_tabular_numbers(font):
     cmap = font.getBestCmap(); mapping = {}; glyf = font["glyf"]
     # One slot for every figure: the zero's own, a touch closer. Rounding up to a
     # coarse grid is what made columns of numbers look letterspaced before 0.400.
-    width = round(font["hmtx"][cmap[ord("0")]][0] * .97 / 2) * 2
+    width = round(font["hmtx"][cmap[ord("0")]][0] * .955 / 2) * 2
     order = list(font.getGlyphOrder())
     for c in "0123456789":
         name = cmap[ord(c)]; target = name + ".tnum"; mapping[name] = target
         glyph = copy.deepcopy(glyf[name]); advance, lsb = font["hmtx"][name]
         dx = round((width - advance) / 2)
+        if c == "7": dx -= round((width - glyph.xMax + glyph.xMin) * .12)  # open lower left, as in running text
         for i, (x, y) in enumerate(glyph.coordinates): glyph.coordinates[i] = (x + dx, y)
+        if c == "1":
+            # A longer flag fills more of the slot. Half the gain goes to each side.
+            assert len(glyph.coordinates) == 6
+            longer = round((width - glyph.xMax + glyph.xMin) * .19)
+            for i, (x, y) in enumerate(glyph.coordinates):
+                glyph.coordinates[i] = (x + longer//2 - (longer if i in (1, 2) else 0), y)
         glyph.recalcBounds(glyf); glyph.removeHinting(); glyf[target] = glyph
         font["hmtx"][target] = (width, glyph.xMin); order.append(target)
         font["GDEF"].table.GlyphClassDef.classDefs[target] = 1

@@ -2,7 +2,7 @@
   font-family: "Satoma Sans Fallback";
   src: local("Arial"), local("ArialMT");
   font-weight: 100 500;
-  size-adjust: 95.48%;
+  size-adjust: 95.49%;
   ascent-override: 99.49%;
   descent-override: 26.18%;
   line-gap-override: 0.00%;
@@ -12,9 +12,9 @@
   font-family: "Satoma Sans Fallback";
   src: local("Arial Bold"), local("Arial-BoldMT");
   font-weight: 600 900;
-  size-adjust: 90.32%;
-  ascent-override: 105.18%;
-  descent-override: 27.68%;
+  size-adjust: 90.37%;
+  ascent-override: 105.13%;
+  descent-override: 27.67%;
   line-gap-override: 0.00%;
 }
 

@@ -156,14 +156,9 @@ def zero(s):
 
 
 def one(s):
-    run, angle = s(126, 122, 128), math.radians(s(38, 37, 34))
-    left = run + s(4, 6, 10); right = left + s.v; t = s.h*s(1, 1.02, 1.06)
-    top = (left + s(0, 4, 26), CAP)
-    length = top[0]/math.cos(angle)
-    tip = (0, CAP - length*math.sin(angle))
-    inner = (t*math.sin(angle), tip[1] - t*math.cos(angle))
-    joint = (left, inner[1] + (left-inner[0])*math.tan(angle))
-    return polygon((right, 0), (right, CAP), top, tip, inner, joint, (left, 0))
+    """The flat-flagged 1, for small figures. The full-size one is Albert's."""
+    run = s(106, 98, 100)
+    return polygon((run, 0), (run+s.v, 0), (run+s.v, CAP), (0, CAP), (0, CAP-s.h), (run, CAP-s.h))
 
 
 def two(s):
@@ -265,14 +260,15 @@ def period(s):
 
 
 def comma(s):
-    """The period, with a tail that falls from its right side."""
-    d = s.dot; r = d/2; k = .5523*r; depth = s(-104, -118, -150)
-    tip = (d*s(.16, .15, .2), depth); cut_end = (tip[0]-d*s(.14, .12, .1), depth + s(12, 16, 30))
-    path = pathops.Path(); pen = path.getPen()
-    pen.moveTo((0, r)); pen.curveTo((0, r+k), (r-k, d), (r, d)); pen.curveTo((r+k, d), (d, r+k), (d, r))
-    pen.curveTo((d, r-d*.62), (d*.72, depth*.48), tip); pen.lineTo(cut_end)
-    pen.curveTo((d*.34, depth*.52), (d*.47, depth*.24), (d*.5, 0))
-    pen.curveTo((r-k, 0), (0, r-k), (0, r)); pen.closePath()
+    """A slanted cut with Satoma's rounded corner, a little narrower at the foot."""
+    top = s.dot*1.08; depth = s(-120, -128, -136); w = s.dot*s(.71, .84, .87); foot = w*.82; r = w*.42
+    x = s(62, 64, 84) + w*.16; corner = (x+w, top)
+    def toward(point, amount):
+        far = math.dist(corner, point); return tuple(c+(q-c)*amount/far for c, q in zip(corner, point))
+    left, right = (x, top), (foot, depth)
+    path = pathops.Path(); pen = path.getPen(); pen.moveTo(left); pen.lineTo(toward(left, r))
+    pen.curveTo(toward(left, r*.4), toward(right, r*.4), toward(right, r))
+    pen.lineTo(right); pen.lineTo((0, depth)); pen.closePath()
     return path
 
 
@@ -289,7 +285,9 @@ def pair(shape, gap):
 
 
 def semicolon(s):
-    return union(comma(s), move(period(s), 0, s(440, 432, 356)))
+    """The dot stands over the comma's head, just under the colon's height."""
+    tail = comma(s)
+    return union(tail, move(period(s), tail.bounds[2]-s.dot, XH-s.dot-s(20, 22, 16)))
 
 
 def question(s, dot=True):
@@ -319,26 +317,24 @@ def ampersand(s):
 
 
 def at_sign(s):
-    v, h = s.v*s(1, .9, .62), s.h*s(1, .9, .66); w = s(760, 768, 850); low, high = -128, 632
-    x0, x1 = v/2, w-v/2; cx = (x0+x1)/2; cy = (low+high)/2
-    r = s(158, 158, 176); bowl_x0 = cx - r - s(12, 12, 6); bowl_x1 = cx + r - s(12, 12, 6)
-    bowl = ring(bowl_x0, cy-s(196, 196, 206), bowl_x1, cy+s(196, 196, 206), v, h)
-    stem_x = bowl_x1 - v/2; hook = s(112, 114, 142)
-    outer = [line((stem_x, cy+s(186, 186, 196)), (stem_x, cy-s(70, 70, 66))),
-             quarter((stem_x, cy-s(70, 70, 66)), ((stem_x+x1)/2+s(4,4,4), cy-s(196, 196, 206)+h/2), (stem_x, cy-s(196, 196, 206)+h/2)),
-             quarter(((stem_x+x1)/2+s(4,4,4), cy-s(196, 196, 206)+h/2), (x1, cy), (x1, cy-s(196, 196, 206)+h/2)),
-             quarter((x1, cy), (cx, high-h/2), (x1, high-h/2)), quarter((cx, high-h/2), (x0, cy), (x0, high-h/2)),
-             quarter((x0, cy), (cx, low+h/2), (x0, low+h/2)),
-             head_of(quarter((cx, low+h/2), (x1, cy), (x1, low+h/2)), s(.45, .45, .37))]
+    v, h = s.v*s(1, .84, .56), s.h*s(1, .84, .60); w = s(800, 800, 856); low, high = -130, s(650, 650, 670)
+    x0, x1 = v/2, w-v/2; cx = (x0+x1)/2; cy = (low+high)/2; rx, ry = s(178, 176, 186), s(188, 186, 200); shift = s(14, 14, 8)
+    left, right = cx-rx-shift, cx+rx-shift; bowl = ring(left, cy-ry, right, cy+ry, v, h, .56)
+    stem_x = right-v/2; floor = cy-ry+h/2; elbow = cy-s(74, 72, 66); turn = (stem_x+x1)/2+s(2, 2, 2)
+    outer = [line((stem_x, cy+ry-6), (stem_x, elbow)), quarter((stem_x, elbow), (turn, floor), (stem_x, floor)),
+             quarter((turn, floor), (x1, cy), (x1, floor)), quarter((x1, cy), (cx, high-h/2), (x1, high-h/2)),
+             quarter((cx, high-h/2), (x0, cy), (x0, high-h/2)), quarter((x0, cy), (cx, low+h/2), (x0, low+h/2)),
+             head_of(quarter((cx, low+h/2), (x1, cy), (x1, low+h/2)), s(.40, .40, .36))]
     return union(bowl, stroke(outer, v, h))
 
 
 def percent(s, zeros=2):
-    v, h = s.v*s(1, .86, .60), s.h*s(1, .88, .68); d = s(252, 262, 318); height = s(290, 300, 344)
-    run = s(318, 318, 330); thick = s.v*s(1.05, .96, .68)
-    w = 2*(d + s(84, 78, 42) - run*.3 + thick/2); a = (w-run-thick)/2
-    shapes = [ring(0, CAP+OVER-height, d, CAP+OVER, v, h), polygon((a, 0), (a+thick, 0), (a+run+thick, CAP), (a+run, CAP))]
-    shapes += [ring(x, -OVER, x+d, height-OVER, v, h) for x in (w-d+i*(d+s(38, 36, 24)) for i in range(zeros-1))]
+    v, h = s.v*s(1, .86, .62), s.h*s(1, .90, .70)
+    d = s(312, 316, 366)
+    run = s(352, 350, 350); thick = s.v*s(1.05, .96, .70)
+    w = 2*(d + s(104, 98, 58) - run*.3 + thick/2); a = (w-run-thick)/2
+    shapes = [ring(0, CAP+OVER-d, d, CAP+OVER, v, h), polygon((a, 0), (a+thick, 0), (a+run+thick, CAP), (a+run, CAP))]
+    shapes += [ring(x, -OVER, x+d, d-OVER, v, h) for x in (w-d+i*(d+s(38, 36, 24)) for i in range(zeros-1))]
     return union(*shapes)
 
 
@@ -389,34 +385,6 @@ def cap_j(s):
     return stroke([line((x1, CAP), (x1, bend)), quarter((x1, bend), (cx, bottom), (x1, bottom)), quarter((cx, bottom), (x0, bend-s(8, 8, 6)), (x0, bottom))], v, h)
 
 
-def arms(s, stem, w, height, meet, split):
-    """K/k: a straight upper arm that meets the stem, and a leg that leaves it."""
-    t = s.v*s(1.12, 1.14, 1.05); right = w - s(16, 18, 14); base = stem - s.v*.2
-    slope = (right-t-base)/(height-meet)
-    arm_x = lambda y: base + (y-meet)*slope
-    split_y = meet + (height-meet)*split; low = meet - t/slope - s.v
-    arm = polygon((arm_x(low), low), (arm_x(height), height), (right, height), (arm_x(low)+t, low))
-    leg = polygon((arm_x(split_y), split_y), (arm_x(split_y)+t, split_y), (w, 0), (w-t, 0))
-    return clip(union(arm, leg), x0=stem-1, y0=0)
-
-
-def dollar(s):
-    body = cap_s(s); w = body.bounds[2]; t = s.v*s(1, .92, .8); cx = w/2 - s(1, 1, 1)
-    return union(body, box(cx-t/2, CAP-s.h*.5, cx+t/2, CAP+s(92, 92, 84)), box(cx-t/2, -s(92, 92, 84), cx+t/2, s.h*.5))
-
-
-def cent(s):
-    body = small_c(s); w = body.bounds[2]; t = s.v*s(1, .92, .8); cx = w*.53
-    return union(body, box(cx-t/2, XH-s.h*.5, cx+t/2, XH+s(92, 92, 84)), box(cx-t/2, -s(92, 92, 84), cx+t/2, s.h*.5))
-
-
-def euro(s):
-    w = s(574, 582, 628); left = s(56, 54, 48); h = s.h*s(1, .92, .74); y = CAP/2; gap = s(54, 50, 34)
-    body = move(open_oval(w, -OVER, CAP+OVER, s.v, s.h, s(170, 176, 214), s(530, 524, 486), .56), left)
-    body = clip(body, x1=left + w*.93)
-    return union(body, *(box(0, a, w*s(.70, .70, .74)+left, a+h) for a in (y+gap/2, y-gap/2-h)))
-
-
 def arrow(s, angle=0):
     v = (s.v+s.h)/2*s(1, 1, .86); w = s(660, 660, 690); head = s(206, 214, 262); cy = 350; a = v*.7071
     tip = (w, cy)
@@ -431,15 +399,17 @@ def arrow(s, angle=0):
 # (left, right) side bearings of the finished Regular; other weights scale them
 # by how open that weight's own capitals are.
 SIDES = {
-    "0": (32, 32), "1": (18, 60), "2": (28, 26), "3": (26, 30), "4": (20, 21), "5": (34, 30),
-    "6": (32, 30), "7": (24, 16), "8": (30, 30), "9": (30, 32),
-    ".": (42, 42), ",": (34, 42), ";": (34, 42), ":": (50, 50), "…": (46, 46), "·": (44, 44),
+    "0": (39, 39), "1": (40, 62), "2": (35, 33), "3": (33, 37), "4": (26, 27), "5": (41, 37),
+    "6": (39, 37), "7": (18, 22), "8": (37, 37), "9": (37, 39),
+    ".": (42, 42), ",": (34, 42), ";": (46, 42), ":": (50, 50), "…": (46, 46), "·": (44, 44),
     "‘": (34, 26), "’": (26, 34), "“": (34, 26), "”": (26, 34), "‚": (34, 34), "„": (34, 34),
-    "?": (30, 30), "¿": (30, 30), "&": (32, 8), "@": (36, 36), "%": (30, 30), "‰": (30, 30),
-    "$": (34, 32), "¢": (32, 20), "€": (20, 22), "₿": (72, 28),
+    "?": (30, 30), "¿": (30, 30), "&": (32, 8), "@": (36, 36), "%": (36, 36), "‰": (30, 30),
+    "$": (36, 28), "¢": (34, 20), "€": (24, 26), "₿": (72, 28),
     "→": (40, 40), "←": (40, 40), "↑": (40, 40), "↓": (40, 40), "↗": (40, 40),
     "S": (34, 32), "s": (28, 26), "C": (29, 18), "c": (31, 16), "G": (29, 42), "J": (24, 70),
 }
+# Albert's outlines, set to the figures' spacing.
+KEPT = "1$€¢"
 SMALL = {"¹": "1", "²": "2", "³": "3", "⁴": "4"}
 FRACTIONS = {"½": "12", "¼": "14", "¾": "34"}
 
@@ -451,25 +421,25 @@ def small_digit(s, char, size=.5):
 
 
 def fraction(s, top, bottom):
-    a, b = small_digit(s, top), small_digit(s, bottom); t = s.v*s(1, .86, .56); run = 300; gap = s(26, 22, 6)
-    aw, bw = a.bounds[2], b.bounds[2]; x = aw + gap - run*.5 + (6 if top == "1" else 0)
+    a, b = small_digit(s, top), small_digit(s, bottom); t = s.v*s(1, .86, .56); run = 300; gap = s(46, 42, 26)
+    aw, bw = a.bounds[2], b.bounds[2]; x = aw + gap - run*.5
     x = max(x, 0); bx = x + run*.5 + t + gap - (s(40, 44, 40) if bottom == "4" else 0)
     return union(move(a, 0, CAP*.5), polygon((x, 0), (x+t, 0), (x+run+t, CAP), (x+run, CAP)), move(b, bx, 0))
 
 
 def figures_and_symbols(s):
     """Every encoded non-letter redrawn by Satoma, as {character: path}."""
-    shapes = {char: draw(s) for char, draw in DIGITS.items()}
+    shapes = {char: draw(s) for char, draw in DIGITS.items() if char not in KEPT}
     shapes.update({char: move(small_digit(s, digit), 0, CAP*.5) for char, digit in SMALL.items()})
     shapes.update({char: fraction(s, *digits) for char, digits in FRACTIONS.items()})
-    opened, closed, gap = quote(s, True), quote(s), s(40, 40, 24)
+    opened, closed, gap = quote(s, True), quote(s), s(6, 0, -24)
     dot = period(s); hanging = question(s)
     upper = XH - s.dot + s(0, 4, 8)
     shapes.update({".": dot, ",": comma(s), ";": semicolon(s), ":": union(dot, move(dot, 0, upper)),
         "…": union(*(move(dot, i*(s.dot + s(110, 88, 40))) for i in range(3))), "·": move(dot, 0, CAP/2-s.dot/2),
         "‘": opened, "’": closed, "“": pair(opened, gap), "”": pair(closed, gap), "‚": comma(s), "„": pair(comma(s), gap),
         "?": hanging, "¿": move(hanging, hanging.bounds[2], XH, -1, -1), "&": ampersand(s), "@": at_sign(s),
-        "%": percent(s), "‰": percent(s, 3), "$": dollar(s), "¢": cent(s), "€": euro(s),
+        "%": percent(s), "‰": percent(s, 3),
         "→": arrow(s), "←": arrow(s, 180), "↑": arrow(s, 90), "↓": arrow(s, -90), "↗": arrow(s, 45)})
     return shapes
 

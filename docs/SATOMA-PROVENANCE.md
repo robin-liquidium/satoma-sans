@@ -46,12 +46,14 @@ The family archive includes that source, license, and reproducible generator.
   and proportional reduction for standard ligatures. Existing upright outlines
   are unchanged; focused pair corrections preserve clearance in all styles.
   Use CSS letter-spacing: 0 for the default.
-- Figures, superscripts, fractions, . , ; : … · ‘ ’ “ ” ‚ „ ? ¿ & @ % ‰ $ € ¢,
-  arrows, and C G J K S c k s (with accents) are constructed in
+- Figures except the full-size 1, superscripts, fractions, . , ; : … · ‘ ’ “ ” ‚ „
+  ? ¿ & @ % ‰, arrows, and C G J S c s (with accents) are constructed in
   `font/scripts/satoma_drawing.py` from centre lines and an elliptical nib. Stem
   weights come from Satoma's own I, T, and period. ₿ is Satoma's B with strokes.
+  The 1 and $ € ¢ keep Albert's outlines with new spacing.
 - Ten unencoded tabular digits in every style, accessible through `tnum`, retain
-  each digit's outline and center it in a shared advance. Default digits remain
+  each digit's outline, except a longer flag on the 1, and center it in a shared
+  advance; the 7 sits slightly left. Default digits remain
   proportional. Underline/strike metrics and native italic caret slope retained.
 - Correct legacy Regular/Bold/Italic style linking and one typographic family
   prevent the expanded styles from overwriting one another in desktop apps.
