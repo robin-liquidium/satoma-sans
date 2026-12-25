@@ -435,6 +435,7 @@ def redraw(font, weight):
         store(name, to_glyph(path), *drawing.SIDES.get(char, (28, 28)), air=looser if char in drawing.DIGITS else air); changed.add(name)
     for char in drawing.KEPT:
         name = cmap[ord(char)]; glyph = copy.deepcopy(glyf[name]); assert not glyph.isComposite(), name
+        drawing.thicken(style, char, glyph.coordinates)
         store(name, glyph, *drawing.SIDES[char], air=looser if char in drawing.DIGITS else air); changed.add(name)
     # A shorter, closer hyphen: compounds such as loan-to-value hold together.
     for char in "-\u00ad":

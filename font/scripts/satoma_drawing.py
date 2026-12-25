@@ -291,29 +291,31 @@ def semicolon(s):
 
 
 def question(s, dot=True):
-    v, h = s.v, s.h; w = s(392, 404, 472)
-    x0, x1 = v/2, w-v/2; cx = (x0+x1)/2; top = CAP+OVER-h/2; neck = s(188, 200, 232)
-    foot = cx - s(4, 4, 0)
-    hook = stroke([quarter((x0, s(512, 508, 492)), (cx, top), (x0, top)), quarter((cx, top), (x1, s(528, 526, 512)), (x1, top)),
-                   curve((x1, s(528, 526, 512)), (0, -1), s(96, 96, 80), (foot, neck+s(70, 64, 34)), (0, -1), s(116, 112, 76)),
-                   line((foot, neck+s(70, 64, 34)), (foot, neck))], v, h)
+    """A full bowl, then a small rounded elbow into a short straight stem."""
+    v, h = s.v, s.h; w = s(420, 428, 490); low = s(330, 334, 342); bend = s(74, 70, 40)
+    x0, x1 = v/2, w-v/2; cx = (x0+x1)/2; top = CAP+OVER-h/2; cy = (top+low)/2 + 4; foot = cx - s(20, 18, 14)
+    hook = stroke([quarter((x0, s(520, 516, 498)), (cx, top), (x0, top)), quarter((cx, top), (x1, cy), (x1, top)),
+                   quarter((x1, cy), (foot+bend, low), (x1, low)), quarter((foot+bend, low), (foot, low-bend), (foot, low)),
+                   line((foot, low-bend), (foot, s(188, 200, 232)))], v, h)
     return union(hook, move(period(s), foot-s.dot/2)) if dot else hook
 
 
 def ampersand(s):
-    v, h = s.v*s(1, .98, .88), s.h*s(1, 1, .88); w = s(566, 574, 664)
+    v, h = s.v*s(1, .98, .88), s.h*s(1, 1, .88); w = s(566, 574, 664); k = .572
     top, bottom = CAP+OVER-h/2, -OVER+h/2
-    a0, a1 = s(98, 96, 78)+v/2, s(394, 398, 448)-v/2; ca = (a0+a1)/2; waist = s(552, 550, 542)
-    x0 = v/2; low = s(180, 182, 194); cb = s(224, 226, 250); arm = (w - s(66, 66, 62) - v/2, s(330, 330, 330))
-    leg = (w - v*.72, 0); fork = (a0 + s(40, 40, 44), s(428, 430, 432)); slope = (fork[0]-leg[0], fork[1]-leg[1])
-    path = [line((leg[0]-slope[0]*.3, leg[1]-slope[1]*.3), fork), curve(fork, slope, 50, (a0, waist), (0, 1), 46),
-            quarter((a0, waist), (ca, top), (a0, top)), quarter((ca, top), (a1, waist), (a1, top)),
-            curve((a1, waist), (0, -1), 84, (s(214, 214, 226), s(362, 362, 360)), (-1, -.62), 74),
-            curve((s(214, 214, 226), s(362, 362, 360)), (-1, -.62), 78, (x0, low), (0, -1), 76),
-            quarter((x0, low), (cb, bottom), (x0, bottom)), curve((cb, bottom), (1, 0), s(150, 150, 150), arm, (.12, 1), s(150, 150, 130))]
+    a0, a1 = s(84, 82, 58)+v/2, s(414, 420, 484)-v/2; ca = (a0+a1)/2; waist = s(556, 554, 542)
+    x0 = v/2; low = s(188, 190, 202); cb = s(224, 226, 250); arm = (w - s(66, 66, 62) - v/2, s(330, 330, 330))
+    cross, lean = (s(210, 210, 222), s(360, 360, 358)), (-1, -.54)
+    leg = (w - v*.72, 0); fork = (a0 + s(84, 80, 70), s(384, 390, 404)); slope = (fork[0]-leg[0], fork[1]-leg[1])
+    # The upper loop's left side bends evenly from the leg's slope to vertical.
+    corner = fork[1] + (fork[0]-a0)*slope[1]/-slope[0]; ease = .64
+    path = [line((leg[0]-slope[0]*.3, leg[1]-slope[1]*.3), fork),
+            curve(fork, slope, ease*math.hypot(fork[0]-a0, corner-fork[1]), (a0, waist), (0, 1), ease*(waist-corner)),
+            quarter((a0, waist), (ca, top), (a0, top), k), quarter((ca, top), (a1, waist), (a1, top), k),
+            curve((a1, waist), (0, -1), s(94, 94, 86), cross, lean, 76), curve(cross, lean, s(84, 84, 80), (x0, low), (0, -1), s(96, 96, 90)),
+            quarter((x0, low), (cb, bottom), (x0, bottom), k), curve((cb, bottom), (1, 0), s(158, 158, 156), arm, (.12, 1), s(150, 150, 130))]
     # Two overlapping strokes: a single one would cross itself at the waist.
-    body = union(stroke(path[:4], v, h), stroke(path[3:], v, h))
-    return clip(body, y0=-OVER)
+    return clip(union(stroke(path[:4], v, h), stroke(path[3:], v, h)), y0=-OVER)
 
 
 def at_sign(s):
@@ -404,11 +406,12 @@ SIDES = {
     ".": (42, 42), ",": (34, 42), ";": (46, 42), ":": (50, 50), "…": (46, 46), "·": (44, 44),
     "‘": (34, 26), "’": (26, 34), "“": (34, 26), "”": (26, 34), "‚": (34, 34), "„": (34, 34),
     "?": (30, 30), "¿": (30, 30), "&": (32, 8), "@": (36, 36), "%": (36, 36), "‰": (30, 30),
-    "$": (36, 28), "¢": (34, 20), "€": (24, 26), "₿": (72, 28),
+    "$": (36, 28), "¢": (34, 20), "€": (24, 26), "₿": (34, 28),
     "→": (40, 40), "←": (40, 40), "↑": (40, 40), "↓": (40, 40), "↗": (40, 40),
     "S": (34, 32), "s": (28, 26), "C": (29, 18), "c": (31, 16), "G": (29, 42), "J": (24, 70),
 }
-# Albert's outlines, set to the figures' spacing.
+# Albert's outlines, set to the figures' spacing. The currency
+# signs get thicker stripes.
 KEPT = "1$€¢"
 SMALL = {"¹": "1", "²": "2", "³": "3", "⁴": "4"}
 FRACTIONS = {"½": "12", "¼": "14", "¾": "34"}
@@ -445,10 +448,22 @@ def figures_and_symbols(s):
 
 
 def bitcoin(s, b):
-    """The style's own B with the two pairs of strokes."""
-    x0, _, x1, _ = b.bounds; t = s.v*s(1, .86, .56); reach = s(92, 92, 84); first = x0 + s.v*s(3.2, 1.35, .62)
-    second = first + t + s(66, 62, 40)
-    return union(b, *(box(x, y0, x+t, y1) for x in (first, second) for y0, y1 in ((-reach, s.h*.5), (CAP-s.h*.5, CAP+reach))))
+    """The style's own B with two pairs of ticks and the logo's bars at the left."""
+    x0, _, x1, _ = b.bounds; t = s.v*s(1, .95, .56); gap = s(84, 74, 52); reach = s(86, 84, 78); arm = s(72, 66, 48)
+    first = max(x0 + s.v + (x1-x0-s.v)*s(.36, .33, .2) - gap/2 - t, x0 + s.v*.45); ticks = (first, first+t+gap)
+    return union(b, *(box(x0-arm, y, x0+s.v*.5, y+s.h) for y in (0, CAP-s.h)),
+                 *(box(x, y0, x+t, y1) for x in ticks for y0, y1 in ((-reach, s.h*.5), (CAP-s.h*.5, CAP+reach))))
+
+
+def thicken(s, char, points):
+    """Albert's currency stripes, a little thicker; the lightest already match."""
+    if char not in "$€¢": return
+    bars = (0,) if char == "$" else (0, 4)
+    axis, factor = (1, 1 + .22*s(.15, 1, .35)) if char == "€" else (0, 1 + .30*s(.15, 1, .7))
+    for first in bars:
+        corners = range(first, first+4); middle = sum(points[i][axis] for i in corners)/4
+        for i in corners:
+            point = list(points[i]); point[axis] = middle + (point[axis]-middle)*factor; points[i] = tuple(point)
 
 
 def letters(s):

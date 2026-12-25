@@ -12,12 +12,12 @@ Text reflows slightly: figures and punctuation are narrower than in 0.303.
   The tabular 1 has a longer flag, so 11 no longer falls apart in columns.
 - New comma, semicolon, and curly quotes: a slanted cut with one soft corner and
   a slight taper. A closer period and a shorter hyphen. New ? & @ %.
-- $ € ¢ keep their shapes and sit closer.
+- $ € ¢ keep their shapes, with slightly thicker stripes, and sit closer.
 - Redrawn C, G, J, S, c, and s, with level-cut terminals and every accented form.
 - Even letter rhythm: "ab" and "qr" are no longer squeezed, and T, X, Y, v, w,
   x, and y sit closer. The built-in tracking is now taken equally from both
   sides, so centred labels are truly centred.
-- Added ₿ and ← ↑ → ↓ ↗, also in the split stylesheet's Latin core.
+- Added ₿, with the logo's bars at the left, and ← ↑ → ↓ ↗, also in the split stylesheet's Latin core.
 - `ss01` now restores the previous straight comma, semicolon, and quotes; `ss03` restores the
   previous ampersand. Both sets' earlier alternates are gone.
 - The audit runs the browser font sanitizer on every file and checks figure

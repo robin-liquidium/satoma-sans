@@ -50,8 +50,9 @@ The family archive includes that source, license, and reproducible generator.
 - Figures except the full-size 1, superscripts, fractions, . , ; : … · ‘ ’ “ ” ‚ „
   ? ¿ & @ % ‰, arrows, and C G J S c s (with accents) are constructed in
   `font/scripts/satoma_drawing.py` from centre lines and an elliptical nib. Stem
-  weights come from Satoma's own I, T, and period. ₿ is Satoma's B with strokes.
-  The 1 and $ € ¢ keep Albert's outlines with new spacing.
+  weights come from Satoma's own I, T, and period. ₿ is Satoma's B with ticks
+  and bars. The 1 and $ € ¢ keep Albert's outlines with new spacing; the currency
+  stripes are slightly thicker.
 - Ten unencoded tabular digits in every style, accessible through `tnum`, retain
   each digit's outline, except a longer flag on the 1, and center it in a shared
   advance; the 7 sits slightly left. Default digits remain
