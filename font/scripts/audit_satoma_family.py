@@ -139,7 +139,7 @@ def audit_style(style, calibrate=False):
     for char in ",;‘’“”‚„":
         plain, slash = (shape(char, {"ss01": on}).glyph_infos[0].codepoint for on in (False, True))
         assert plain != slash, (key, char, "ss01 keeps the round form")
-    for char in "₿←↑→↓↗": assert ord(char) in cmap, (key, char, "missing")
+    for char in "₿←↑→↓↗↔ΞΣ◎⌘": assert ord(char) in cmap, (key, char, "missing")
     characters = "".join(chr(cp) for cp in sorted(cmap)
         if unicodedata.category(chr(cp))[0] in "LNPS" and not unicodedata.combining(chr(cp)))
     profiles = profile(path, characters)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.401 — 2026-12-25
+
+- Added Ξ, ◎, Σ, ↔, and ⌘ in every weight and italic, so ether and solana amounts,
+  formulas, and shortcuts no longer fall back to a system font. Existing glyphs are unchanged.
+
 ## 0.400 — 2026-12-25
 
 Text reflows slightly: figures and punctuation are narrower than in 0.303.

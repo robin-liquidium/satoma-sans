@@ -397,6 +397,37 @@ def arrow(s, angle=0):
     return union(out)
 
 
+def double_arrow(s):
+    right = arrow(s); w = right.bounds[2]; width = w + s(140, 150, 190)
+    return union(clip(move(right, width-w, 0), x0=width/2-1), clip(move(right, w, 0, -1), x1=width/2+1))
+
+
+def xi(s):
+    """Capital Xi, also ether's symbol: three bars, the middle one shorter."""
+    w = s(500, 510, 560); inset = s(46, 48, 44)
+    return union(box(0, CAP-s.h, w, CAP), box(inset, (CAP-s.h)/2, w-inset, (CAP+s.h)/2), box(0, 0, w, s.h))
+
+
+def sigma(s):
+    w = s(500, 510, 580); h = s.h; m = s(270, 262, 236); t = s.v*s(1.3, 1.2, 1.12)
+    return polygon((0, 0), (w, 0), (w, h), (t, h), (m+t, CAP/2), (t, CAP-h), (w, CAP-h), (w, CAP), (0, CAP),
+                   (0, CAP-h), (m, CAP/2), (0, h))
+
+
+def bullseye(s):
+    """Two circles, solana's symbol."""
+    t = s.h*s(1, .92, .62); size = CAP+2*OVER; inner = s(330, 330, 330); a = (size-inner)/2
+    return union(ring(0, -OVER, size, CAP+OVER, t, t, .5523), ring(a, a-OVER, a+inner, a+inner-OVER, t, t, .5523))
+
+
+def command(s):
+    t = (s.v+s.h)/2*s(1, .84, .5); d = s(236, 240, 262); far = CAP-d
+    loop = cut(ring(0, 0, d, d, t, t, .5523), box(d/2, d/2, d, d))
+    loops = [move(loop, dx, dy, sx, sy) for dx, sx in ((0, 1), (CAP, -1)) for dy, sy in ((0, 1), (CAP, -1))]
+    bars = [box(x, d/2, x+t, CAP-d/2) for x in (d-t, far)] + [box(d/2, y, CAP-d/2, y+t) for y in (d-t, far)]
+    return union(*loops, *bars)
+
+
 # Placement ---------------------------------------------------------------------
 # (left, right) side bearings of the finished Regular; other weights scale them
 # by how open that weight's own capitals are.
@@ -408,6 +439,7 @@ SIDES = {
     "?": (30, 30), "¿": (30, 30), "&": (32, 8), "@": (36, 36), "%": (36, 36), "‰": (30, 30),
     "$": (36, 28), "¢": (34, 20), "€": (24, 26), "₿": (34, 28),
     "→": (40, 40), "←": (40, 40), "↑": (40, 40), "↓": (40, 40), "↗": (40, 40),
+    "↔": (40, 40), "Ξ": (42, 60), "Σ": (40, 34), "◎": (40, 40), "⌘": (40, 40),
     "S": (34, 32), "s": (28, 26), "C": (29, 18), "c": (31, 16), "G": (29, 42), "J": (24, 70),
 }
 # Albert's outlines, set to the figures' spacing. The currency
@@ -443,7 +475,8 @@ def figures_and_symbols(s):
         "‘": opened, "’": closed, "“": pair(opened, gap), "”": pair(closed, gap), "‚": comma(s), "„": pair(comma(s), gap),
         "?": hanging, "¿": move(hanging, hanging.bounds[2], XH, -1, -1), "&": ampersand(s), "@": at_sign(s),
         "%": percent(s), "‰": percent(s, 3),
-        "→": arrow(s), "←": arrow(s, 180), "↑": arrow(s, 90), "↓": arrow(s, -90), "↗": arrow(s, 45)})
+        "→": arrow(s), "←": arrow(s, 180), "↑": arrow(s, 90), "↓": arrow(s, -90), "↗": arrow(s, 45), "↔": double_arrow(s),
+        "Ξ": xi(s), "Σ": sigma(s), "◎": bullseye(s), "⌘": command(s)})
     return shapes
 
 
