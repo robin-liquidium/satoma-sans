@@ -2,9 +2,9 @@
   font-family: "Satoma Sans Fallback";
   src: local("Arial"), local("ArialMT");
   font-weight: 100 500;
-  size-adjust: 95.76%;
-  ascent-override: 99.21%;
-  descent-override: 26.11%;
+  size-adjust: 95.65%;
+  ascent-override: 99.32%;
+  descent-override: 26.14%;
   line-gap-override: 0.00%;
 }
 
@@ -12,9 +12,9 @@
   font-family: "Satoma Sans Fallback";
   src: local("Arial Bold"), local("Arial-BoldMT");
   font-weight: 600 900;
-  size-adjust: 90.56%;
-  ascent-override: 104.90%;
-  descent-override: 27.61%;
+  size-adjust: 90.49%;
+  ascent-override: 104.99%;
+  descent-override: 27.63%;
   line-gap-override: 0.00%;
 }
 

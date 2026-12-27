@@ -80,7 +80,7 @@ SIDE_TRIMS = {"X": (20, 14), "T": (9, 5), "Y": (5, 0), "Z": (8, 0), "v": (5, 3),
 # keeps its width.
 RHYTHM = {
     **{c: (-3, -4) for c in "bhlmnpdgqu"}, "i": (0, -3), "j": (0, -3), "o": (0, -3), "e": (0, 1),
-    "r": (-3, 2), "t": (3, 2), "f": (2, 2), "z": (7, 8), "k": (-2, 5), "c": (-1, 4), "s": (2, 2),
+    "r": (7, 2), "t": (3, 2), "f": (2, 2), "z": (7, 8), "k": (-2, 5), "c": (-1, 4), "s": (2, 2),
     "a": (4, -4), "v": (4, 4), "w": (1, 1), "x": (3, 3), "y": (3, 3),
     **{c: (-3, -4) for c in "HIMNU"}, **{c: (-3, -3) for c in "BDR"}, **{c: (-1, -3) for c in "OQ"},
     "A": (0, -3), "P": (-3, 0), "E": (-3, 8), "F": (-3, 9), "L": (-3, 11), "K": (-3, 3),
@@ -88,13 +88,15 @@ RHYTHM = {
 }
 BRAND_PAIRS = {"Li": -8, "iq": -4, "qu": 3, "id": -4, "um": 7}
 # Pairs that the even sides alone leave too close or too open.
-RHYTHM_PAIRS = {"rt": 10, "ry": 10, "rv": 8, "rw": 6, "rf": 6, "ff": -4, "tt": 3, "ta": 3, "ca": 4, "sa": 6, "ts": 4,
+RHYTHM_PAIRS = {"ar": -7, "er": -7, "or": -7, "rt": -5, "ry": -5, "rv": -5, "rw": -5, "rf": -5, "ff": -4, "tt": 3, "ta": 3, "ca": 4, "sa": 6, "ts": 4,
     "ot": 3, "et": 3, "ct": 4, "Fi": -10, "Fr": -10, "Ti": -4, "Th": -4, "Sw": -4,
     "TY": 12, "LA": 12, "ET": 8, "TW": 8, "WT": 8, "TV": 8, "DT": -6, "LT": -12, "PY": -8, "BY": -8,
     "r,": -38, "r.": -38, "r…": -32, "f,": -15, "f.": -15}
-# Open on the right, but only letters move in: browsers ignore kerning with a
-# space, so trimming the side itself would shrink the gap between words.
-OPEN_RIGHT = {"r": -13, "t": -6, "f": -5}
+# Letters that follow an open right side. Set as pairs because browsers ignore
+# kerning with a space, so changing the side itself would change word gaps.
+# The arm of r reaches toward the next letter, so r sits left and gets room
+# after it. Otherwise "arn" reads as "a rn".
+OPEN_RIGHT = {"r": 8, "t": -6, "f": -5}
 # Small optical width reductions, stronger in the lighter master. The already
 # matched wordmark bowls, shoulders, stems, and descenders keep their shapes.
 DENSITY_WIDTHS = {
