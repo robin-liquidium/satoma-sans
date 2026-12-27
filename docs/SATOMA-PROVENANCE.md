@@ -54,9 +54,11 @@ The family archive includes that source, license, and reproducible generator.
   and bars. The 1 and $ € ¢ keep Albert's outlines with new spacing; the currency
   stripes are slightly thicker.
 - Ten unencoded tabular digits in every style, accessible through `tnum`, retain
-  each digit's outline, except a longer flag on the 1, and center it in a shared
+  each digit's outline, except a foot on the 1, and center it in a shared
   advance; the 7 sits slightly left. Default digits remain
   proportional. Underline/strike metrics and native italic caret slope retained.
+- Letter side spacing and pair corrections since 0.402 are set in
+  `font/scripts/generate_satoma.py` from Satoma's own average gap between letters.
 - Correct legacy Regular/Bold/Italic style linking and one typographic family
   prevent the expanded styles from overwriting one another in desktop apps.
 - Albert's Latin/extended Latin coverage and OpenType features retained.
@@ -65,7 +67,8 @@ The family archive includes that source, license, and reproducible generator.
 No TT Commons Pro/Liquidium font data, SVG paths, or kerning is imported. For
 0.400, TT Commons Pro was a visual reference: rendered specimens were compared
 side by side, along with overall widths and stem weights, to judge proportion
-and spacing. Its outlines were not traced, copied, or read by the build.
+and spacing. For 0.402 the overall evenness of letter gaps was compared the same
+way. Its outlines were not traced, copied, or read by the build.
 The shared visual brief is not a claim of TypeType endorsement or a blanket
 legal clearance for trademarks or other third-party rights.
 

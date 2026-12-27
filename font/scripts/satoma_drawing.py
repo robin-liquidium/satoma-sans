@@ -388,7 +388,7 @@ def cap_j(s):
 
 
 def arrow(s, angle=0):
-    v = (s.v+s.h)/2*s(1, 1, .86); w = s(660, 660, 690); head = s(206, 214, 262); cy = 350; a = v*.7071
+    v = (s.v+s.h)/2*s(1, 1, .86); w = s(740, 740, 760); head = s(210, 218, 264); cy = 350; a = v*.7071
     tip = (w, cy)
     shape = union(box(0, cy-v/2, w-v*.75, cy+v/2),
                   polygon(tip, (w-head, cy+head), (w-head-a, cy+head-a), (w-2*a, cy), (w-head-a, cy-head+a), (w-head, cy-head)))
@@ -398,7 +398,7 @@ def arrow(s, angle=0):
 
 
 def double_arrow(s):
-    right = arrow(s); w = right.bounds[2]; width = w + s(140, 150, 190)
+    right = arrow(s); w = right.bounds[2]; width = w + s(70, 80, 130)
     return union(clip(move(right, width-w, 0), x0=width/2-1), clip(move(right, w, 0, -1), x1=width/2+1))
 
 
@@ -432,7 +432,7 @@ def command(s):
 # (left, right) side bearings of the finished Regular; other weights scale them
 # by how open that weight's own capitals are.
 SIDES = {
-    "0": (39, 39), "1": (40, 62), "2": (35, 33), "3": (33, 37), "4": (26, 27), "5": (41, 37),
+    "0": (39, 39), "1": (34, 62), "2": (35, 33), "3": (33, 37), "4": (26, 27), "5": (41, 37),
     "6": (39, 37), "7": (18, 22), "8": (37, 37), "9": (37, 39),
     ".": (42, 42), ",": (34, 42), ";": (46, 42), ":": (50, 50), "…": (46, 46), "·": (44, 44),
     "‘": (34, 26), "’": (26, 34), "“": (34, 26), "”": (26, 34), "‚": (34, 34), "„": (34, 34),

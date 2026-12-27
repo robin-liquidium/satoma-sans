@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.402 — 2026-12-27
+
+Text reflows slightly: spacing changed between many letters, at the same average width.
+
+- Even letter spacing in every weight and italic. Open pairs such as "Ea", "Fi",
+  "Lo", and "ta" sit closer; tight ones such as "ll", "nd", and "id" get more room.
+- Even space around r: it sits closer to the letter before it, with more room after.
+- Commas and periods sit closer after r and f.
+- The tabular 1 has a foot, so it fills its slot instead of floating in columns.
+  The proportional 1 keeps its shape and sits closer to a period or comma before it.
+- Longer → ← ↑ ↓ and ↗, with a slightly larger head.
+
 ## 0.401 — 2026-12-25
 
 - Added Ξ, ◎, Σ, ↔, and ⌘ in every weight and italic, so ether and solana amounts,
