@@ -9,7 +9,7 @@ Copy the WOFF2 files, `satoma-sans.css`, and `OFL.txt` from this archive into
 your app's public fonts directory. Import the stylesheet or add:
 
 ```html
-<link rel="stylesheet" href="/fonts/satoma-sans.css?v=0.402" />
+<link rel="stylesheet" href="/fonts/satoma-sans.css?v=0.403" />
 ```
 
 ```css
@@ -37,12 +37,12 @@ del { text-decoration-line: line-through; }
 
 ## Load it fast
 
-`satoma-sans.css` loads one complete WOFF2 per style (Regular is ~22 KB), with
+`satoma-sans.css` loads one complete WOFF2 per style (Regular is ~26 KB), with
 every kerning pair intact. Browsers download only the styles a page uses.
 
-For English-only interfaces, `satoma-sans-split.css` roughly halves that. Each
+For English-only interfaces, `satoma-sans-split.css` cuts that by about 40%. Each
 style is split into a Latin core (ASCII, Western European accents,
-punctuation, €, ₿, arrows, ™; Regular ~13 KB) and an extended file (Central/Eastern
+punctuation, € ₿ Ξ ◎ ◉ ▣, arrows, ™; Regular ~16 KB) and an extended file (Central/Eastern
 European accents, math symbols) that browsers fetch only when a page contains
 one of its characters. The tradeoff: kerning between a core and an extended
 character side by side (for example "Tā" or "Łó") is not applied, because
@@ -60,11 +60,11 @@ For the fastest first render:
 - Put the `@font-face` rules in your main bundled CSS instead of a separate
   stylesheet. That removes one request from the HTML → CSS → font chain.
 - Preload only the one or two files used above the fold, typically regular:
-  `<link rel="preload" href="/fonts/satoma-sans-400.woff2?v=0.402" as="font" type="font/woff2" crossorigin>`
+  `<link rel="preload" href="/fonts/satoma-sans-400.woff2?v=0.403" as="font" type="font/woff2" crossorigin>`
   (or `satoma-sans-400-latin.woff2` with the split stylesheet). The `href`
   must match the CSS URL exactly, query string included, or the font
   downloads twice.
-- The stylesheet and font URLs carry the version (`?v=0.402`), so versioned
+- The stylesheet and font URLs carry the version (`?v=0.403`), so versioned
   URLs can be cached for a year: `Cache-Control: public, max-age=31536000, immutable`.
   Don't apply that to unversioned URLs, or upgrades stay hidden behind the cache.
 - Use only the weights your design needs. Each one is a separate download.
@@ -80,7 +80,7 @@ For the fastest first render:
   glyph names; the license itself ships alongside as `OFL.txt`.
 - Underline and strikethrough are text decorations, not separate font variants.
   Both positioning/thickness metrics are present in the font.
-- Latin and extended Latin: 406 encoded characters, including ₿ Ξ ◎ and ← ↑ → ↓ ↗ ↔. Precomposed accents are
+- Latin and extended Latin: 408 encoded characters, including ₿ Ξ ◎ ◉ ▣ and ← ↑ → ↓ ↗ ↔. Precomposed accents are
   included; arbitrary combining marks and Cyrillic are not.
 - Standard ligatures, fractions, superscripts, ordinals, and five stylistic sets.
   `font-feature-settings: "ss01"` restores the straight comma, semicolon, and quotes from before

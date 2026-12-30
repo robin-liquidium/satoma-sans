@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.403 — 2026-12-30
+
+- Added ◉ (ordinals) and ▣ (runes) in every weight and italic.
+- Ξ, ◎, ◉, and ▣ are in the split stylesheet's Latin core (about 0.3 KB more per
+  style), so pages with ether or solana prices no longer fetch the ~12 KB extended file.
+  If you copy the split `@font-face` rules, update the font files and `unicode-range` together.
+  Existing glyphs and spacing are unchanged.
+
 ## 0.402 — 2026-12-27
 
 Text reflows slightly: spacing changed between many letters, at the same average width.
