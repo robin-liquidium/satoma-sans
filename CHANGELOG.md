@@ -6,7 +6,8 @@
 - Ξ, ◎, ◉, ▣, and ⌘ are in the split stylesheet's Latin core (about 0.5 KB more per
   style), so pages with ether prices or a ⌘K hint no longer fetch the ~12 KB extended file.
   If you copy the split `@font-face` rules, update the font files and `unicode-range` together.
-  Existing glyphs and spacing are unchanged.
+  Existing glyphs and spacing are unchanged. In the split files, these symbols are no
+  longer kerned against extended letters such as ŀ.
 
 ## 0.402 — 2026-12-27
 
