@@ -420,6 +420,18 @@ def bullseye(s):
     return union(ring(0, -OVER, size, CAP+OVER, t, t, .5523), ring(a, a-OVER, a+inner, a+inner-OVER, t, t, .5523))
 
 
+def fisheye(s):
+    """A dot in a circle, the symbol for ordinals."""
+    t = s.h*s(1, .92, .62); size = CAP+2*OVER
+    return union(ring(0, -OVER, size, CAP+OVER, t, t, .5523), disc(size/2, CAP/2, s(300, 320, 350)))
+
+
+def square_in_square(s):
+    """A square in a square, the symbol for runes. Smaller than the circle, so both look the same size."""
+    t = s.h*s(1, .92, .62); size = 652; y = (CAP-size)/2; inner = s(264, 284, 310); a = (size-inner)/2
+    return union(cut(box(0, y, size, y+size), box(t, y+t, size-t, y+size-t)), box(a, y+a, a+inner, y+a+inner))
+
+
 def command(s):
     t = (s.v+s.h)/2*s(1, .84, .5); d = s(236, 240, 262); far = CAP-d
     loop = cut(ring(0, 0, d, d, t, t, .5523), box(d/2, d/2, d, d))
@@ -439,7 +451,7 @@ SIDES = {
     "?": (30, 30), "¿": (30, 30), "&": (32, 8), "@": (36, 36), "%": (36, 36), "‰": (30, 30),
     "$": (36, 28), "¢": (34, 20), "€": (24, 26), "₿": (34, 28),
     "→": (40, 40), "←": (40, 40), "↑": (40, 40), "↓": (40, 40), "↗": (40, 40),
-    "↔": (40, 40), "Ξ": (42, 60), "Σ": (40, 34), "◎": (40, 40), "⌘": (40, 40),
+    "↔": (40, 40), "Ξ": (42, 60), "Σ": (40, 34), "◎": (40, 40), "◉": (40, 40), "▣": (46, 46), "⌘": (40, 40),
     "S": (34, 32), "s": (28, 26), "C": (29, 18), "c": (31, 16), "G": (29, 42), "J": (24, 70),
 }
 # Albert's outlines, set to the figures' spacing. The currency
@@ -476,7 +488,7 @@ def figures_and_symbols(s):
         "?": hanging, "¿": move(hanging, hanging.bounds[2], XH, -1, -1), "&": ampersand(s), "@": at_sign(s),
         "%": percent(s), "‰": percent(s, 3),
         "→": arrow(s), "←": arrow(s, 180), "↑": arrow(s, 90), "↓": arrow(s, -90), "↗": arrow(s, 45), "↔": double_arrow(s),
-        "Ξ": xi(s), "Σ": sigma(s), "◎": bullseye(s), "⌘": command(s)})
+        "Ξ": xi(s), "Σ": sigma(s), "◎": bullseye(s), "◉": fisheye(s), "▣": square_in_square(s), "⌘": command(s)})
     return shapes
 
 

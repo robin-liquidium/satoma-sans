@@ -29,7 +29,7 @@ em { font-style: italic; }
 ```
 
 English-only apps can use `satoma-sans-split.css` instead, which loads a
-~13 KB Latin core per style. See the [webapp guide](docs/WEBAPP-USAGE.md) for
+~16 KB Latin core per style. See the [webapp guide](docs/WEBAPP-USAGE.md) for
 the tradeoff, preloading, and caching.
 
 For desktop use, install the TTF files. Only load the weights/styles your app
@@ -51,8 +51,8 @@ is not an immutable production dependency.
 | 900 | Black |
 
 Each weight has upright and native italic files: 18 static styles, TTF and
-WOFF2 (complete, plus Latin core and extended halves), 401 encoded Latin/extended Latin characters, proportional and tabular
-numbers, ₿ Ξ ◎ and arrows. Underline and strikethrough work through normal text decoration.
+WOFF2 (complete, plus Latin core and extended halves), 408 encoded Latin/extended Latin characters, proportional and tabular
+numbers, ₿ Ξ ◎ ◉ ▣ and arrows. Underline and strikethrough work through normal text decoration.
 This is not a variable font, and it does not include Cyrillic or arbitrary
 combining-mark coverage. Current releases are pre-1.0.
 
