@@ -42,7 +42,7 @@ every kerning pair intact. Browsers download only the styles a page uses.
 
 For English-only interfaces, `satoma-sans-split.css` cuts that by about 40%. Each
 style is split into a Latin core (ASCII, Western European accents,
-punctuation, € ₿ Ξ ◎ ◉ ▣, arrows, ™; Regular ~16 KB) and an extended file (Central/Eastern
+punctuation, € ₿ Ξ ◎ ◉ ▣, arrows, ⌘ ™; Regular ~16 KB) and an extended file (Central/Eastern
 European accents, math symbols) that browsers fetch only when a page contains
 one of its characters. The tradeoff: kerning between a core and an extended
 character side by side (for example "Tā" or "Łó") is not applied, because

@@ -56,7 +56,7 @@ WEB_LICENSE = ("This Font Software is licensed under the SIL Open Font License, 
 # second file that browsers fetch only when a page contains one of its characters.
 WEB_CORE = set(range(0x20, 0x100)) | set(range(0x2000, 0x2070)) | {
     0x131, 0x152, 0x153, 0x2C6, 0x2DA, 0x2DC, 0x20AC, 0x20BF, 0x2122, 0x2212,
-    0x39E, 0x25A3, 0x25C9, 0x25CE} | set(range(0x2190, 0x2195)) | {0x2197}
+    0x39E, 0x2318, 0x25A3, 0x25C9, 0x25CE} | set(range(0x2190, 0x2195)) | {0x2197}
 # Weighted English letter frequencies, for matching the fallback's text width.
 LETTER_FREQUENCY = {"a": 8.2, "b": 1.5, "c": 2.8, "d": 4.3, "e": 12.7, "f": 2.2, "g": 2.0,
     "h": 6.1, "i": 7.0, "j": .15, "k": .77, "l": 4.0, "m": 2.4, "n": 6.7, "o": 7.5, "p": 1.9,
